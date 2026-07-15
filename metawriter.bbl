@@ -1,4 +1,4 @@
-\begin{thebibliography}{20}
+\begin{thebibliography}{21}
 \providecommand{\natexlab}[1]{#1}
 
 \bibitem[{Bai et~al.(2024)}]{bai2024longwriter}
@@ -25,6 +25,14 @@ Go, G. H.~T.; Ly, K.; S{\o}gaard, A.; Tabatabaei, S.~A.; de~Rijke, M.; and
 \newblock In \emph{Proceedings of the AAAI Conference on Artificial
   Intelligence (AAAI)}.
 \newblock ArXiv:2510.05138; DOI 10.1609/aaai.v40i47.41489.
+
+\bibitem[{Guo et~al.(2026)Guo, Wen, Gu, Shi, Wang, Wang, Li, Yang, and
+  Liu}]{guo2026surveylens}
+Guo, B.; Wen, Z.; Gu, J.; Shi, H.; Wang, J.; Wang, S.; Li, H.; Yang, R.; and
+  Liu, S. 2026.
+\newblock {SurveyLens}: A Discipline-Aware Benchmark for Automatic Survey
+  Generation.
+\newblock \emph{arXiv preprint arXiv:2602.11238}.
 
 \bibitem[{Hu, Ling et~al.(2024)}]{hu2024hireview}
 Hu, Y.; Ling, C.; et~al. 2024.

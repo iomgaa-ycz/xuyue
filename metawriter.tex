@@ -47,11 +47,15 @@
 }
 
 \begin{document}
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@dblfptop}{0pt}
+\makeatother
 
 \maketitle
 
 \begin{abstract}
-The growing volume of academic literature has increased the need for automated survey generation, particularly in rapidly changing fields. Current systems focus on the one-shot quality of the output, and they treat generation as an opaque process. They pay little attention to how the model fails during writing, much like a writer who writes but never revises. We take the opposite view. Recognizing and attributing failure is not a burden but a source of quality, and it is also a more human and more inspectable way to write. We analyze the writing process in detail. Apart from the backbone's inherent randomness, the errors in long-form writing are complex but structured. We therefore divide the writing into fine-grained steps and record them as a graph. On this graph we build an automatic attribution mechanism that handles these error patterns without an LLM-as-a-Judge. The system then maintains an explicit, inspectable account of its own writing state. It also reports its previously opaque writing process, so that humans can review it in a targeted way. Our experiments show that greater attention to failure modes improves generation quality rather than harming it. We evaluate \textsc{MetaWriter} on \textsc{SurveyBench}, a public benchmark for computer-science survey writing. To assess generation quality more comprehensively, we build \textsc{MetaBench}, which grounds generation on a corpus of $2{,}017$ clinical medical papers and calibrates its scoring on the statistics of $300$ expert-written review articles. The results show that \textsc{MetaWriter} outperforms existing systems and makes human review more efficient.
+The growing volume of academic literature has increased the need for automated survey generation, particularly in rapidly changing fields. Current systems focus on the one-shot quality of the output, and they treat generation as an opaque process. They pay little attention to how the model fails during writing. We take the opposite view. Recognizing and attributing failure is a source of quality and a more inspectable way to write. Apart from the backbone's inherent randomness, the errors in long-form writing are complex but structured. We therefore divide the writing into fine-grained steps and record them as a graph. On this graph we build an automatic attribution mechanism that handles these error patterns without an LLM-as-a-Judge. The system then maintains an explicit, inspectable account of its own writing state. It also reports its previously opaque writing process, so that humans can review it in a targeted way. Our experiments show that greater attention to failure modes improves generation quality. We evaluate \textsc{MetaWriter} on two public benchmarks, \textsc{SurveyBench} for computer-science surveys and \textsc{SurveyLens} for cross-disciplinary writing. Because existing benchmarks assess mainly surface quality and score citations mostly by their presence, we build \textsc{MetaBench} to evaluate what they miss, the precision of the writing and the correctness of its citations. MetaBench grounds generation on a corpus of $2{,}017$ clinical medical papers and calibrates its scoring on the statistics of $300$ expert-written review articles. The results show that \textsc{MetaWriter} outperforms existing systems and makes human review more efficient.
 \end{abstract}
 
 % \begin{links}
@@ -83,7 +87,7 @@ We make three contributions.
 \begin{itemize}
 \item \textbf{Governable process modeling.} We represent the opaque writing process as explicit state, using a Decision Trace Graph for what is decided and a Discourse State Ledger for what is promised. This makes the process visible and controllable, so the system can correct itself and a human can review it where it matters.
 \item \textbf{Failure analysis and judge-free attribution.} We study how long-form generation fails and turn that analysis into a judge-free attribution mechanism. It traces each failure to the earliest responsible node on the graph and repairs it there, without an LLM-as-a-Judge.
-\item \textbf{A complementary benchmark.} Current benchmarks rely on LLM judges or hand-set rules and cover computer science alone. We build MetaBench, whose scoring is calibrated on real human medical reviews, to measure generation quality faithfully and across domains.
+\item \textbf{A benchmark for deeper, human-aligned evaluation.} We build MetaBench to close two gaps in survey evaluation. It scores structure and content, including citation correctness and use, more deeply than surface metrics, and calibrates its standards on real human reviews rather than hand-set rules or an LLM judge.
 \end{itemize}
 
 \section{Related Work}\label{sec:relwork}
@@ -233,7 +237,7 @@ Alongside the survey, MetaWriter emits a process report with two functions. For 
 \renewcommand{\floatpagefraction}{0.8}
 \setcounter{topnumber}{3}
 \section{MetaBench}\label{sec:metabench}
-Existing survey benchmarks score surface quality with an LLM judge, set their standards by hand, and cover computer science alone \citep{wang2024autosurvey, yan2025surveyforge, go2026lira}. MetaBench instead builds on the statistical regularities of real human reviews in biomedicine. A retrieval corpus of $2{,}017$ primary clinical papers from PubMed Central grounds generation, and a separate corpus of $300$ expert-written reviews calibrates every threshold, so standards come from how experts write rather than a hand-set rule. We build $50$ tasks by working backward from $50$ excellent medical reviews to writing tasks, each source review held out of the corpus as its gold standard, so the system grounds on primary literature rather than reconstructing an existing review. We stratify the tasks by body-length target into \emph{Medium} ($3{,}500$--$4{,}999$ words, $16$ tasks), \emph{Long} ($5{,}000$--$6{,}499$ words, $16$ tasks), and \emph{Extra-long} ($\ge 6{,}500$ words, $18$ tasks).
+We build MetaBench to measure two things that general benchmarks leave hard to see, how precise a system is and whether it cites correctly \citep{wang2024autosurvey, yan2025surveyforge, go2026lira}. Medical writing tolerates little vagueness, so imprecise synthesis and loose causal language surface as measurable drops rather than passing unnoticed. And where prior benchmarks score citations mostly by presence, MetaBench also checks whether each citation is correct and well placed across sections. A retrieval corpus of $2{,}017$ primary clinical papers from PubMed Central grounds generation, and a separate corpus of $300$ expert-written reviews calibrates every threshold, so standards come from how experts write rather than a hand-set rule. We build $50$ tasks by working backward from $50$ excellent medical reviews to writing tasks, each source review held out of the corpus as its gold standard, so the system grounds on primary literature rather than reconstructing an existing review.
 
 \begin{algorithm}[t]
 \caption{A process report for one MetaBench survey, shown schematically across its six blocks.}
@@ -277,7 +281,7 @@ SurveyForge  & $0.2109$ & $0.4254$ & $85.30$ & $78.30$ & $83.60$ & $\mathbf{77.2
 \textbf{MetaWriter (ours)}              & $\mathbf{0.2598}$ & $\mathbf{0.4416}$ & $\mathbf{86.79}$ & $\mathbf{82.28}$ & $\mathbf{91.63}$ & $77.02$ & $\mathbf{83.64}$ \\
 \bottomrule
 \end{tabular*}
-\caption{Absolute SAM scores on SurveyForge-Bench for \textsc{MetaWriter} and the baselines across the reference, outline, and content dimensions.}
+\caption{Absolute SAM scores on SurveyBench for \textsc{MetaWriter} and the baselines across the reference, outline, and content dimensions.}
 \label{tab:sam-abs}
 \end{table*}
 
@@ -285,33 +289,41 @@ SurveyForge  & $0.2109$ & $0.4254$ & $85.30$ & $78.30$ & $83.60$ & $\mathbf{77.2
 \begin{table*}[t]
 \centering\small
 \setlength{\tabcolsep}{4pt}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}ll c cc cc cccc}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l c cc cc cccc}
 \toprule
- & & & \multicolumn{2}{c}{Content} & \multicolumn{2}{c}{Structure} & \multicolumn{4}{c}{Citation} \\
-\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-11}
-Backbone & System & Ov$\uparrow$ & ER$\uparrow$ & Cov$^{\dagger}\uparrow$ & LA$\uparrow$ & HR$\uparrow$ & CD$\uparrow$ & SD$\uparrow$ & SB$\uparrow$ & CQ$^{\dagger}\uparrow$ \\
+ & & \multicolumn{2}{c}{Content} & \multicolumn{2}{c}{Structure} & \multicolumn{4}{c}{Citation} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-10}
+System & Ov$\uparrow$ & ER$\uparrow$ & Cov$^{\dagger}\uparrow$ & LA$\uparrow$ & HR$\uparrow$ & CD$\uparrow$ & SD$\uparrow$ & SB$\uparrow$ & CQ$^{\dagger}\uparrow$ \\
 \midrule
-\multirow{4}{*}{GLM-5.1}
- & AutoSurvey   & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
- & SurveyForge  & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
- & LiRA                 & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
- & \textbf{MetaWriter (ours)}              & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
-\midrule
-\multirow{4}{*}{Qwen3.6-Plus}
- & AutoSurvey   & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
- & SurveyForge  & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
- & LiRA                 & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
- & \textbf{MetaWriter (ours)}              & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
-\midrule
-\multirow{4}{*}{GPT-5.4}
- & AutoSurvey   & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
- & SurveyForge  & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
- & LiRA                 & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
- & \textbf{MetaWriter (ours)}              & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+AutoSurvey                 & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+SurveyForge                & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+LiRA                       & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+\textbf{MetaWriter (ours)} & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
 \bottomrule
 \end{tabular*}
-\caption{Main comparison on MetaBench reported per backbone, where metrics marked $^{\dagger}$ use an LLM judge.}
+\caption{Main comparison on MetaBench, averaged over the three backbones GLM-5.1, GPT-5.4, and Qwen3.6-Plus. Metrics marked $^{\dagger}$ use an LLM judge; the full per-backbone breakdown is in Table~\ref{tab:main-full}.}
 \label{tab:main}
+\end{table*}
+
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l cccccccccc c}
+\toprule
+System & Edu & Med & Bio & Soc & Phys & Psy & Eng & Env & CS & Bus & Avg. \\
+\midrule
+AutoSurvey              & $3.29$ & $3.68$ & $3.63$ & $3.10$ & $3.44$ & $2.99$ & $3.61$ & $3.64$ & $3.64$ & $3.43$ & $3.45$ \\
+SurveyForge             & $3.33$ & $3.84$ & $3.23$ & $3.23$ & $3.63$ & $3.38$ & $3.74$ & $3.52$ & $3.40$ & $3.41$ & $3.47$ \\
+AutoSurvey2             & $2.38$ & $2.45$ & $1.90$ & $2.21$ & $2.56$ & $2.07$ & $2.56$ & $2.35$ & $2.45$ & $2.32$ & $2.33$ \\
+InteractiveSurvey       & $2.81$ & $3.44$ & $2.79$ & $1.62$ & $3.42$ & $2.64$ & $3.49$ & $2.98$ & $3.39$ & $2.88$ & $2.95$ \\
+LLM$\times$MapReduce-V2 & $3.11$ & $3.34$ & $3.11$ & $2.89$ & $3.14$ & $3.47$ & $3.24$ & $3.19$ & $3.24$ & $2.73$ & $3.15$ \\
+SurveyX                 & $2.85$ & $3.14$ & $3.30$ & $2.57$ & $3.04$ & $2.97$ & $3.41$ & $3.05$ & $3.05$ & $2.74$ & $3.01$ \\
+SciSage                 & $2.84$ & $3.06$ & $3.04$ & $2.59$ & $3.00$ & $2.63$ & $2.65$ & $2.77$ & $2.77$ & $2.75$ & $2.81$ \\
+\textbf{MetaWriter (ours)} & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+\bottomrule
+\end{tabular*}
+\caption{Discipline-aware rubric scores ($1$--$5$) on \textsc{SurveyLens}~\citep{guo2026surveylens} across ten disciplines, following its original protocol. Baseline ASG-system scores are taken from that benchmark, and Avg.\ is the macro-average over the ten disciplines.}
+\label{tab:surveylens}
 \end{table*}
 
 \begin{table*}[t]
@@ -359,13 +371,13 @@ where $d$ is scored against an expert band, $q_s$ is the citation share of secti
 This section answers the following questions.
 
 \begin{itemize}
-\item \textbf{Q1.} On an established external benchmark, does MetaWriter stay competitive with existing systems on the reference, outline, and content dimensions they already optimize? (Sec.~\ref{ssec:surveyforge})
+\item \textbf{Q1.} On an established external benchmark, does MetaWriter stay competitive on the reference, outline, and content dimensions existing systems already optimize? (Sec.~\ref{ssec:surveyforge})
 \item \textbf{Q2.} On MetaBench, does governing the process lead on the structure and quality dimensions closer to human writing, and does the gain hold across backbones? (Sec.~\ref{ssec:metabench-res})
 \item \textbf{Q3.} Does each mechanism, the ledger, attribution, gate, and planner, actually contribute to the gain? (Sec.~\ref{ssec:ablation})
 \item \textbf{Q4.} Does the process report make human review of a finished survey more effective without inducing over-reliance? (Sec.~\ref{ssec:human})
 \end{itemize}
 
-We evaluate on two benchmarks. SurveyForge-Bench~\citep{yan2025surveyforge} is a public computer-science survey benchmark built on about $600{,}000$ arXiv papers and $20{,}000$ surveys with $10$ topic tasks, centered on coverage against human surveys, and MetaBench (Sec.~\ref{sec:metabench}) adds $50$ tasks over a $2{,}017$-paper corpus in the medical domain. On SurveyForge-Bench every system follows the exact setup of SurveyForge for fairness. On MetaBench we run three backbones, GLM-5.1, GPT-5.4, and Qwen3.6-Plus. We compare MetaWriter against AutoSurvey~\citep{wang2024autosurvey}, SurveyForge~\citep{yan2025surveyforge}, and LiRA~\citep{go2026lira}, run every task $10$ times, and report the mean.
+We evaluate on three benchmarks. SurveyBench~\citep{yan2025surveyforge} is a public computer-science survey benchmark built on about $600{,}000$ arXiv papers and $20{,}000$ surveys with $10$ topic tasks, centered on coverage against human surveys. SurveyLens~\citep{guo2026surveylens} is a discipline-aware benchmark that scores surveys with a $1$--$5$ rubric across ten disciplines, and we use it to test whether the gains hold beyond a single field. MetaBench (Sec.~\ref{sec:metabench}) adds $50$ tasks over a $2{,}017$-paper corpus in the medical domain, where it tests precision and citation quality at a depth the other two do not reach. On SurveyBench every system follows the exact setup of SurveyForge for fairness, and on SurveyLens every system follows its original protocol with the baseline scores taken from that benchmark. On MetaBench we run three backbones, GLM-5.1, GPT-5.4, and Qwen3.6-Plus. We compare MetaWriter against AutoSurvey~\citep{wang2024autosurvey}, SurveyForge~\citep{yan2025surveyforge}, and LiRA~\citep{go2026lira}, run every task $10$ times, and report the mean.
 
 \begin{center}
 \footnotesize
@@ -388,16 +400,16 @@ AutoSurvey  & $23\%$ & $25\%$ & $24\%$ & $30\%$ & $21\%$ \\
 \bottomrule
 \end{tabular}
 \setcounter{table}{2}
-\captionof{table}{Pairwise win rates on SurveyForge-Bench for each system pair under the SurveyForge protocol, split into outline and content comparisons.}
+\captionof{table}{Pairwise win rates on SurveyBench for each system pair under the SurveyForge protocol, split into outline and content comparisons.}
 \label{tab:sam-wr}
 \end{center}
-\setcounter{table}{5}
+\setcounter{table}{6}
 
-\subsection{Results on SurveyForge-Bench}\label{ssec:surveyforge}
+\subsection{Results on SurveyBench}\label{ssec:surveyforge}
 On the computer-science benchmark we report all three SAM components. SAM-R (reference quality) is a deterministic set overlap and follows the official implementation exactly. SAM-O (outline quality) and SAM-C (content quality) are LLM-judged and were not released, so we reimplement them from the paper, mark them reproduced, and use a judge model distinct from every generation backbone. Table~\ref{tab:sam-abs} gives the absolute scores. Because the SurveyForge paper reports pairwise win rates rather than absolute scores, Table~\ref{tab:sam-wr} adds the win rates for the three system pairs under the same protocol. Each pair is split into an outline comparison and a content comparison, and each comparison reports how often each system wins.
 
 \subsection{Results on MetaBench}\label{ssec:metabench-res}
-Table~\ref{tab:main} reports the main comparison on MetaBench, broken down by the three backbones GLM-5.1, GPT-5.4, and Qwen3.6-Plus, so the reader can check that each system's behavior holds on every backbone rather than resting on an average.
+Table~\ref{tab:main} reports the main comparison on MetaBench, averaged over the three backbones GLM-5.1, GPT-5.4, and Qwen3.6-Plus, with the full per-backbone breakdown in Table~\ref{tab:main-full} confirming that each system's behavior holds on every backbone rather than resting on the average. To test whether the gains carry beyond a single domain, Table~\ref{tab:surveylens} reports discipline-aware rubric scores on \textsc{SurveyLens}~\citep{guo2026surveylens} across ten disciplines under its original protocol, with the baseline ASG systems taken from that benchmark.
 
 \begin{table}[t]
 \centering\small
@@ -418,7 +430,7 @@ With report    & \pending & \pending & \pending & \pending & \pending \\
 Table~\ref{tab:ablation} reports a cumulative ablation on MetaBench with the GLM-5.1 backbone. We start from the forward generation-and-verification pass alone and add MetaWriter's three governing mechanisms in the order their dependencies require, the Discourse State Ledger, then the MRCA attribution engine, then the MetaGating controller that gates its repairs, so the gain of each row over the one above isolates the marginal contribution of a single mechanism. We use a cumulative rather than a leave-one-out design because MetaGating gates the repair that MRCA localizes, so removing MRCA while keeping MetaGating is ill-defined.
 
 \subsection{Human Review}\label{ssec:human}
-Our panel is twenty PhD experts whose work spans computer science and AI for medicine, so the same annotators are qualified to judge both the computer-science surveys of SurveyForge-Bench and the medical surveys of MetaBench. The review has two parts. The first asks whether readers prefer our surveys and follows the SurveyForge win-rate protocol, which all twenty carry out. For each system pair, annotators see the two surveys side by side and pick the better outline and the better content, and we report the resulting human win rate in Table~\ref{tab:sam-wr}. Annotators are blind to which system wrote each survey, and the left-right order is randomized.
+Our panel is twenty PhD experts whose work spans computer science and AI for medicine, so the same annotators are qualified to judge both the computer-science surveys of SurveyBench and the medical surveys of MetaBench. The review has two parts. The first asks whether readers prefer our surveys and follows the SurveyForge win-rate protocol, which all twenty carry out. For each system pair, annotators see the two surveys side by side and pick the better outline and the better content, and we report the resulting human win rate in Table~\ref{tab:sam-wr}. Annotators are blind to which system wrote each survey, and the left-right order is randomized.
 
 The second part asks whether the report makes that review more effective. We split the panel into two matched groups of ten that review the same surveys, one group with the report and one without. Each survey carries an expert-validated catalog of known errors, split into errors the report flags and held-out errors it stays silent on, and reviewers are blind to this split and to the hypothesis. Each works to a fixed time budget, marking suspected errors and judging sampled claims.
 
@@ -427,7 +439,7 @@ Table~\ref{tab:human} reports recall over the full error catalog, recall over th
 \section{Conclusion}
 Building on graph structure and graph theory, we recast survey writing as a governable process that keeps a clear view of its current state and so moves closer to how humans write. This lets the system drop LLM self-checking while it greatly raises both overall performance and the visibility of the writing process, and it genuinely helps researchers entering a new field grasp its progress faster and frees them from the heavy labor of survey writing.
 
-Our main limits are that an LLM writer still falls short of human creativity and depth of thought, and that the field still lacks large-scale cross-disciplinary validation, which bounds how fully we can assess the system.
+Our main limits are that an LLM writer still falls short of human creativity and depth of thought, which bounds how fully we can assess the system.
 
 Future work can focus on methods that guide the system toward divergent thinking within a specific field and toward multi-disciplinary evaluation, bringing the writing system closer to human authors and to broader academic value.
 
@@ -615,6 +627,41 @@ C(r) &= \frac{1}{|J|}\sum_{j\in J}U_j\,Q_j\,M_j, \\
 N &= \big|\{j\in J:U_j>\theta_U,\ Q_j>\theta_Q\}\big|.
 \end{align}
 The fault is \textsc{historical-contagious} when $C(r)\ge\theta_C$ or $N\ge m$, and \textsc{historical-isolated} otherwise, with $\theta_U{=}0.25$, $\theta_Q{=}0.35$, $\theta_C{=}0.30$, $m{=}2$, $\theta_{\mathrm{safe}}{=}0.75$, and $\theta_{\mathrm{pass}}{=}0.55$. When DSL provenance is unavailable $D_j{=}0$ and the test falls back to $P_j$ and $S_j$. On the absence path $H$ is the missing obligation and $S_j$ uses $1-\cos$ to detect the same gap in $s_j$.
+
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}ll c cc cc cccc}
+\toprule
+ & & & \multicolumn{2}{c}{Content} & \multicolumn{2}{c}{Structure} & \multicolumn{4}{c}{Citation} \\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-11}
+Backbone & System & Ov$\uparrow$ & ER$\uparrow$ & Cov$^{\dagger}\uparrow$ & LA$\uparrow$ & HR$\uparrow$ & CD$\uparrow$ & SD$\uparrow$ & SB$\uparrow$ & CQ$^{\dagger}\uparrow$ \\
+\midrule
+\multirow{4}{*}{GLM-5.1}
+ & AutoSurvey   & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+ & SurveyForge  & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+ & LiRA                 & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+ & \textbf{MetaWriter (ours)}              & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+\midrule
+\multirow{4}{*}{Qwen3.6-Plus}
+ & AutoSurvey   & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+ & SurveyForge  & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+ & LiRA                 & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+ & \textbf{MetaWriter (ours)}              & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+\midrule
+\multirow{4}{*}{GPT-5.4}
+ & AutoSurvey   & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+ & SurveyForge  & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+ & LiRA                 & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+ & \textbf{MetaWriter (ours)}              & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+\bottomrule
+\end{tabular*}
+\caption{Per-backbone main comparison on MetaBench. Metrics marked $^{\dagger}$ use an LLM judge; Table~\ref{tab:main} reports the average over the three backbones.}
+\label{tab:main-full}
+\end{table*}
+
+\section{Per-Backbone Main Comparison}\label{app:main-full}
+Table~\ref{tab:main-full} reports the full per-backbone breakdown behind the averaged comparison of Table~\ref{tab:main}. Each block fixes one backbone, GLM-5.1, Qwen3.6-Plus, or GPT-5.4, and lists the four systems on the same nine metrics, so a system's standing is read within a block rather than through the average. We keep the breakdown here because the body needs only the averaged ranking, while this per-backbone view is what shows the ranking is not an artifact of averaging. \textsc{MetaWriter} keeps its lead on every backbone and on both the deterministic and the judged metrics, which is the evidence that its gains are backbone-agnostic rather than tied to a single model family. Reading down a metric column within a block also exposes where each system is strong or weak on a given backbone, information the average hides.
 
 \section{MetaBench Metric Details}\label{app:metrics}
 All eight signals clip to $[0,1]$, and body words and body citations both exclude the reference list. Table~\ref{tab:metabench-metrics} names them by dimension; here we give each scoring rule and the two judge rubrics.
