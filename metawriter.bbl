@@ -1,0 +1,155 @@
+\begin{thebibliography}{20}
+\providecommand{\natexlab}[1]{#1}
+
+\bibitem[{Bai et~al.(2024)}]{bai2024longwriter}
+Bai, Y.; et~al. 2024.
+\newblock {LongWriter}: Unleashing 10,000+ Word Generation from Long Context
+  {LLMs}.
+\newblock VERIFY authors, arXiv:2408.07055.
+
+\bibitem[{Chen et~al.(2025)Chen, Yang, Belloum, Grosso, and
+  Papagianni}]{chen2025surveygeni}
+Chen, J.; Yang, Z.; Belloum, A.; Grosso, P.; and Papagianni, C. 2025.
+\newblock {SurveyGen-I}: Consistent Scientific Survey Generation with Evolving
+  Plans and Memory-Guided Writing.
+\newblock In \emph{Proceedings of the International Joint Conference on Natural
+  Language Processing (IJCNLP-AACL)}.
+\newblock ArXiv:2508.14317.
+
+\bibitem[{Go et~al.(2026)Go, Ly, S{\o}gaard, Tabatabaei, de~Rijke, and
+  Chen}]{go2026lira}
+Go, G. H.~T.; Ly, K.; S{\o}gaard, A.; Tabatabaei, S.~A.; de~Rijke, M.; and
+  Chen, X. 2026.
+\newblock {LiRA}: A Multi-Agent Framework for Reliable and Readable Literature
+  Review Generation.
+\newblock In \emph{Proceedings of the AAAI Conference on Artificial
+  Intelligence (AAAI)}.
+\newblock ArXiv:2510.05138; DOI 10.1609/aaai.v40i47.41489.
+
+\bibitem[{Hu, Ling et~al.(2024)}]{hu2024hireview}
+Hu, Y.; Ling, C.; et~al. 2024.
+\newblock {HiReview}: Hierarchical Taxonomy-Driven Automatic Literature Review
+  Generation.
+\newblock arXiv:2410.03761.
+
+\bibitem[{Liang et~al.(2025)}]{liang2025surveyx}
+Liang, X.; et~al. 2025.
+\newblock {SurveyX}: Academic Survey Automation via Large Language Models.
+\newblock arXiv:2502.14776.
+
+\bibitem[{Liu et~al.(2024)Liu, Dong, Hu, and Chu}]{liu2024longgenbench}
+Liu, X.; Dong, P.; Hu, X.; and Chu, X. 2024.
+\newblock {LongGenBench}: Long-context Generation Benchmark.
+\newblock In \emph{Findings of the Association for Computational Linguistics:
+  EMNLP}.
+\newblock ArXiv:2410.04199.
+
+\bibitem[{Madaan et~al.(2023)Madaan, Tandon, Gupta
+  et~al.}]{madaan2023selfrefine}
+Madaan, A.; Tandon, N.; Gupta, P.; et~al. 2023.
+\newblock Self-Refine: Iterative Refinement with Self-Feedback.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}.
+\newblock VERIFY authors/pages.
+
+\bibitem[{Nguyen et~al.(2025)}]{nguyen2025surveyg}
+Nguyen, M.-A.; et~al. 2025.
+\newblock {SurveyG}: A Multi-Agent {LLM} Framework with Hierarchical Citation
+  Graph for Automated Survey Generation.
+\newblock arXiv:2510.07733.
+
+\bibitem[{Papalampidi, Cao, and Kocisky(2022)}]{papalampidi2022entities}
+Papalampidi, P.; Cao, K.; and Kocisky, T. 2022.
+\newblock Towards Coherent and Consistent Use of Entities in Narrative
+  Generation.
+\newblock In \emph{Proceedings of the International Conference on Machine
+  Learning (ICML)}.
+\newblock ArXiv:2202.01709.
+
+\bibitem[{Pham, Sun, and Iyyer(2024)}]{pham2024suri}
+Pham, C.~M.; Sun, S.; and Iyyer, M. 2024.
+\newblock {Suri}: Multi-constraint Instruction Following for Long-form Text
+  Generation.
+\newblock In \emph{Findings of the Association for Computational Linguistics:
+  EMNLP}.
+\newblock ArXiv:2406.19371.
+
+\bibitem[{Shao et~al.(2024)Shao, Jiang, Kanell, Xu, Khattab, and
+  Lam}]{shao2024storm}
+Shao, Y.; Jiang, Y.; Kanell, T.~A.; Xu, P.; Khattab, O.; and Lam, M.~S. 2024.
+\newblock Assisting in Writing {W}ikipedia-like Articles From Scratch with
+  Large Language Models.
+\newblock In \emph{Proceedings of the North American Chapter of the Association
+  for Computational Linguistics (NAACL)}.
+\newblock ArXiv:2402.14207.
+
+\bibitem[{Shinn et~al.(2023)Shinn, Cassano, Gopinath
+  et~al.}]{shinn2023reflexion}
+Shinn, N.; Cassano, F.; Gopinath, A.; et~al. 2023.
+\newblock Reflexion: Language Agents with Verbal Reinforcement Learning.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}.
+\newblock VERIFY authors/pages.
+
+\bibitem[{Tan et~al.(2024)Tan, Guo, Shi, Xu, Liu, Feng, Li, Wang, Shang, Liu,
+  and Kong}]{tan2024proxyqa}
+Tan, H.; Guo, Z.; Shi, Z.; Xu, L.; Liu, Z.; Feng, Y.; Li, X.; Wang, Y.; Shang,
+  L.; Liu, Q.; and Kong, L. 2024.
+\newblock {ProxyQA}: An Alternative Framework for Evaluating Long-Form Text
+  Generation with Large Language Models.
+\newblock In \emph{Proceedings of the Annual Meeting of the Association for
+  Computational Linguistics (ACL)}.
+\newblock ArXiv:2401.15042.
+
+\bibitem[{Wang et~al.(2024{\natexlab{a}})Wang, Hu, Li, Wang, Li, Hu, and
+  Tan}]{dome2024}
+Wang, Q.; Hu, J.; Li, Z.; Wang, Y.; Li, D.; Hu, Y.; and Tan, M.
+  2024{\natexlab{a}}.
+\newblock Generating Long-form Story Using Dynamic Hierarchical Outlining with
+  Memory-Enhancement.
+\newblock arXiv:2412.13575.
+
+\bibitem[{Wang et~al.(2024{\natexlab{b}})Wang, Guo, Yao, Zhang, Zhang, Wu,
+  Zhang, Dai, Zhang, Wen, Ye, Zhang, and Zhang}]{wang2024autosurvey}
+Wang, Y.; Guo, Q.; Yao, W.; Zhang, H.; Zhang, X.; Wu, Z.; Zhang, M.; Dai, X.;
+  Zhang, M.; Wen, Q.; Ye, W.; Zhang, S.; and Zhang, Y. 2024{\natexlab{b}}.
+\newblock {AutoSurvey}: Large Language Models Can Automatically Write Surveys.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}.
+\newblock ArXiv:2406.10252.
+
+\bibitem[{Webster and Watson(2002)}]{webster2002analyzing}
+Webster, J.; and Watson, R.~T. 2002.
+\newblock Analyzing the Past to Prepare for the Future: Writing a Literature
+  Review.
+\newblock \emph{MIS Quarterly}, 26(2): xiii--xxiii.
+
+\bibitem[{Wu et~al.(2025)Wu, Liang, Bi, Zhao, Wang, Song, Zhang, Chen, Peng,
+  and Song}]{autosurvey2}
+Wu, S.; Liang, C.; Bi, Z.; Zhao, L.; Wang, T.; Song, J.; Zhang, Y.; Chen, K.;
+  Peng, B.; and Song, X. 2025.
+\newblock {AutoSurvey2}: Empowering Researchers with Next Level Automated
+  Literature Surveys.
+\newblock arXiv:2510.26012.
+
+\bibitem[{Wu et~al.(2024)Wu, Hee, Hu, and Lee}]{wu2024longgenbench}
+Wu, Y.; Hee, M.~S.; Hu, Z.; and Lee, R. K.-W. 2024.
+\newblock {LongGenBench}: Benchmarking Long-Form Generation in Long Context
+  {LLMs}.
+\newblock arXiv:2409.02076.
+
+\bibitem[{Yan et~al.(2025)Yan, Feng, Yuan, Xia, Wang, Zhang, and
+  Bai}]{yan2025surveyforge}
+Yan, X.; Feng, S.; Yuan, J.; Xia, R.; Wang, B.; Zhang, B.; and Bai, L. 2025.
+\newblock {SurveyForge}: On the Outline Heuristics, Memory-Driven Generation,
+  and Multi-dimensional Evaluation for Automated Survey Writing.
+\newblock In \emph{Proceedings of the Annual Meeting of the Association for
+  Computational Linguistics (ACL)}.
+\newblock ArXiv:2503.04629; VERIFY pages.
+
+\bibitem[{Zhou et~al.(2023)}]{zhou2023recurrentgpt}
+Zhou, W.; et~al. 2023.
+\newblock {RecurrentGPT}: Interactive Generation of (Arbitrarily) Long Text.
+\newblock arXiv:2305.13304.
+
+\end{thebibliography}

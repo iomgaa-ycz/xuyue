@@ -1,0 +1,295 @@
+% MetaWriter 参考文献库
+% ⚠️ 所有条目的 eprint 编号 / 出版 venue / 页码在投稿前需逐条核对（标 VERIFY 处尤其）。
+% 不臆造：拿不准准确元数据的对比系统（LiRA / SurveyForge / PaperOrchestra）以 TODO 占位，待补真实出处。
+
+@inproceedings{madaan2023selfrefine,
+  author    = {Madaan, Aman and Tandon, Niket and Gupta, Prakhar and others},
+  title     = {Self-Refine: Iterative Refinement with Self-Feedback},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2023},
+  note      = {VERIFY authors/pages}
+}
+
+@inproceedings{shinn2023reflexion,
+  author    = {Shinn, Noah and Cassano, Federico and Gopinath, Ashwin and others},
+  title     = {Reflexion: Language Agents with Verbal Reinforcement Learning},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2023},
+  note      = {VERIFY authors/pages}
+}
+
+@inproceedings{wang2024autosurvey,
+  author    = {Wang, Yidong and Guo, Qi and Yao, Wenjin and Zhang, Hongbo and Zhang, Xin and Wu, Zhen and Zhang, Meishan and Dai, Xinyu and Zhang, Min and Wen, Qingsong and Ye, Wei and Zhang, Shikun and Zhang, Yue},
+  title     = {{AutoSurvey}: Large Language Models Can Automatically Write Surveys},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2024},
+  note      = {arXiv:2406.10252}
+}
+
+@misc{bai2024longwriter,
+  author       = {Bai, Yushi and others},
+  title        = {{LongWriter}: Unleashing 10,000+ Word Generation from Long Context {LLMs}},
+  year         = {2024},
+  eprint       = {2408.07055},
+  archivePrefix= {arXiv},
+  note         = {VERIFY authors}
+}
+
+% ── Introduction 叙事新增引用（2026-05-29 核实 arXiv 元数据）──────────────
+% L1 需求层：AI 加速学术写作、文献增长
+@misc{liang2024llmscientific,
+  author       = {Liang, Weixin and Zhang, Yaohui and Wu, Zhengxuan and others},
+  title        = {Mapping the Increasing Use of {LLMs} in Scientific Papers},
+  year         = {2024},
+  eprint       = {2404.01268},
+  archivePrefix= {arXiv},
+  note         = {VERIFY full author list}
+}
+
+% L2 问题转移层：长上下文窗口 + 检索不再是瓶颈
+@misc{reid2024gemini15,
+  author       = {{Gemini Team} and Reid, Machel and others},
+  title        = {{Gemini 1.5}: Unlocking Multimodal Understanding Across Millions of Tokens of Context},
+  year         = {2024},
+  eprint       = {2403.05530},
+  archivePrefix= {arXiv},
+  note         = {VERIFY author list}
+}
+
+@misc{li2025lcvsrag,
+  author       = {Li, Xinze and Cao, Yixin and Ma, Yubo and Sun, Aixin},
+  title        = {Long Context vs. {RAG} for {LLMs}: An Evaluation and Revisits},
+  year         = {2025},
+  eprint       = {2501.01880},
+  archivePrefix= {arXiv}
+}
+
+@misc{li2024ragorlc,
+  author       = {Li, Zhuowan and Li, Cheng and Zhang, Mingyang and Mei, Qiaozhu and Bendersky, Michael},
+  title        = {Retrieval Augmented Generation or Long-Context {LLMs}? A Comprehensive Study and Hybrid Approach},
+  year         = {2024},
+  eprint       = {2407.16833},
+  archivePrefix= {arXiv},
+  note         = {EMNLP 2024 Findings; VERIFY venue/pages}
+}
+
+% L4-B：质疑 LLM-as-judge 的公平性与自偏好
+@inproceedings{zheng2023judging,
+  author    = {Zheng, Lianmin and Chiang, Wei-Lin and Sheng, Ying and others},
+  title     = {Judging {LLM-as-a-Judge} with {MT-Bench} and {Chatbot Arena}},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS), Datasets and Benchmarks Track},
+  year      = {2023},
+  note      = {arXiv:2306.05685; VERIFY pages}
+}
+
+@inproceedings{wang2023fairevaluator,
+  author    = {Wang, Peiyi and Li, Lei and Chen, Liang and others},
+  title     = {Large Language Models are not Fair Evaluators},
+  booktitle = {Proceedings of the Annual Meeting of the Association for Computational Linguistics (ACL)},
+  year      = {2024},
+  note      = {arXiv:2305.17926; VERIFY pages}
+}
+
+@inproceedings{panickssery2024owngenerations,
+  author    = {Panickssery, Arjun and Bowman, Samuel R. and Feng, Shi},
+  title     = {{LLM} Evaluators Recognize and Favor Their Own Generations},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2024},
+  note      = {arXiv:2404.13076; VERIFY pages}
+}
+
+@article{robertson2009bm25,
+  author  = {Robertson, Stephen and Zaragoza, Hugo},
+  title   = {The Probabilistic Relevance Framework: {BM25} and Beyond},
+  journal = {Foundations and Trends in Information Retrieval},
+  volume  = {3},
+  number  = {4},
+  pages   = {333--389},
+  year    = {2009}
+}
+
+@misc{chen2024bgem3,
+  author       = {Chen, Jianlv and others},
+  title        = {{M3-Embedding}: Multi-Linguality, Multi-Functionality, Multi-Granularity Text Embeddings},
+  year         = {2024},
+  eprint       = {2402.03216},
+  archivePrefix= {arXiv},
+  note         = {VERIFY authors; bge-m3}
+}
+
+% ── 自动综述 / 多文档生成对比系统（2026-05-31 核实出处）──────────────
+@inproceedings{yan2025surveyforge,
+  author    = {Yan, Xiangchao and Feng, Shiyang and Yuan, Jiakang and Xia, Renqiu and Wang, Bin and Zhang, Bo and Bai, Lei},
+  title     = {{SurveyForge}: On the Outline Heuristics, Memory-Driven Generation, and Multi-dimensional Evaluation for Automated Survey Writing},
+  booktitle = {Proceedings of the Annual Meeting of the Association for Computational Linguistics (ACL)},
+  year      = {2025},
+  note      = {arXiv:2503.04629; VERIFY pages}
+}
+
+@inproceedings{go2026lira,
+  author    = {Go, Gregory Hok Tjoan and Ly, Khang and S{\o}gaard, Anders and Tabatabaei, Seyed Amin and de~Rijke, Maarten and Chen, Xinyi},
+  title     = {{LiRA}: A Multi-Agent Framework for Reliable and Readable Literature Review Generation},
+  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence (AAAI)},
+  year      = {2026},
+  note      = {arXiv:2510.05138; DOI 10.1609/aaai.v40i47.41489},
+}
+
+@misc{song2026paperorchestra,
+  author       = {Song, Yiwen and Song, Yale and Pfister, Tomas and Yoon, Jinsung},
+  title        = {{PaperOrchestra}: A Multi-Agent Framework for Automated {AI} Research Paper Writing},
+  year         = {2026},
+  eprint       = {2604.05018},
+  archivePrefix= {arXiv},
+  note         = {Google Cloud AI Research}
+}
+
+@article{webster2002analyzing,
+  author  = {Webster, Jane and Watson, Richard T.},
+  title   = {Analyzing the Past to Prepare for the Future: Writing a Literature Review},
+  journal = {MIS Quarterly},
+  volume  = {26},
+  number  = {2},
+  pages   = {xiii--xxiii},
+  year    = {2002}
+}
+
+% ==== Related Work: survey generation ====
+@inproceedings{shao2024storm,
+  author    = {Shao, Yijia and Jiang, Yucheng and Kanell, Theodore A. and Xu, Peter and Khattab, Omar and Lam, Monica S.},
+  title     = {Assisting in Writing {W}ikipedia-like Articles From Scratch with Large Language Models},
+  booktitle = {Proceedings of the North American Chapter of the Association for Computational Linguistics (NAACL)},
+  year      = {2024},
+  note      = {arXiv:2402.14207}
+}
+
+@inproceedings{chen2025surveygeni,
+  author    = {Chen, J. and Yang, Z. and Belloum, A. and Grosso, P. and Papagianni, C.},
+  title     = {{SurveyGen-I}: Consistent Scientific Survey Generation with Evolving Plans and Memory-Guided Writing},
+  booktitle = {Proceedings of the International Joint Conference on Natural Language Processing (IJCNLP-AACL)},
+  year      = {2025},
+  note      = {arXiv:2508.14317}
+}
+
+@misc{liang2025surveyx,
+  author       = {Liang, Xun and others},
+  title        = {{SurveyX}: Academic Survey Automation via Large Language Models},
+  year         = {2025},
+  eprint       = {2502.14776},
+  archivePrefix= {arXiv}
+}
+
+@misc{autosurvey2,
+  author       = {Wu, Siyi and Liang, Chiaxin and Bi, Ziqian and Zhao, Leyi and Wang, Tianyang and Song, Junhao and Zhang, Yichao and Chen, Keyu and Peng, Benji and Song, Xinyuan},
+  title        = {{AutoSurvey2}: Empowering Researchers with Next Level Automated Literature Surveys},
+  year         = {2025},
+  eprint       = {2510.26012},
+  archivePrefix= {arXiv}
+}
+
+@misc{nguyen2025surveyg,
+  author       = {Nguyen, Minh-Anh and others},
+  title        = {{SurveyG}: A Multi-Agent {LLM} Framework with Hierarchical Citation Graph for Automated Survey Generation},
+  year         = {2025},
+  eprint       = {2510.07733},
+  archivePrefix= {arXiv}
+}
+
+@misc{hu2024hireview,
+  author       = {Hu, Yuntong and Ling, Chen and others},
+  title        = {{HiReview}: Hierarchical Taxonomy-Driven Automatic Literature Review Generation},
+  year         = {2024},
+  eprint       = {2410.03761},
+  archivePrefix= {arXiv}
+}
+
+% ==== Related Work: long-form generation and consistency ====
+@misc{zhou2023recurrentgpt,
+  author       = {Zhou, Wangchunshu and others},
+  title        = {{RecurrentGPT}: Interactive Generation of (Arbitrarily) Long Text},
+  year         = {2023},
+  eprint       = {2305.13304},
+  archivePrefix= {arXiv}
+}
+
+@misc{dome2024,
+  author       = {Wang, Qianyue and Hu, Jinwu and Li, Zhengping and Wang, Yufeng and Li, Daiyuan and Hu, Yu and Tan, Mingkui},
+  title        = {Generating Long-form Story Using Dynamic Hierarchical Outlining with Memory-Enhancement},
+  year         = {2024},
+  eprint       = {2412.13575},
+  archivePrefix= {arXiv}
+}
+
+@inproceedings{papalampidi2022entities,
+  author    = {Papalampidi, Pinelopi and Cao, Kris and Kocisky, Tomas},
+  title     = {Towards Coherent and Consistent Use of Entities in Narrative Generation},
+  booktitle = {Proceedings of the International Conference on Machine Learning (ICML)},
+  year      = {2022},
+  note      = {arXiv:2202.01709}
+}
+
+@inproceedings{pham2024suri,
+  author    = {Pham, Chau Minh and Sun, Simeng and Iyyer, Mohit},
+  title     = {{Suri}: Multi-constraint Instruction Following for Long-form Text Generation},
+  booktitle = {Findings of the Association for Computational Linguistics: EMNLP},
+  year      = {2024},
+  note      = {arXiv:2406.19371}
+}
+
+@inproceedings{tan2024proxyqa,
+  author    = {Tan, Haochen and Guo, Zhijiang and Shi, Zhan and Xu, Lu and Liu, Zhili and Feng, Yunlong and Li, Xiaoguang and Wang, Yasheng and Shang, Lifeng and Liu, Qun and Kong, Lingpeng},
+  title     = {{ProxyQA}: An Alternative Framework for Evaluating Long-Form Text Generation with Large Language Models},
+  booktitle = {Proceedings of the Annual Meeting of the Association for Computational Linguistics (ACL)},
+  year      = {2024},
+  note      = {arXiv:2401.15042}
+}
+
+@misc{wu2024longgenbench,
+  author       = {Wu, Yuhao and Hee, Ming Shan and Hu, Zhiqing and Lee, Roy Ka-Wei},
+  title        = {{LongGenBench}: Benchmarking Long-Form Generation in Long Context {LLMs}},
+  year         = {2024},
+  eprint       = {2409.02076},
+  archivePrefix= {arXiv}
+}
+
+@inproceedings{liu2024longgenbench,
+  author    = {Liu, Xiang and Dong, Peijie and Hu, Xuming and Chu, Xiaowen},
+  title     = {{LongGenBench}: Long-context Generation Benchmark},
+  booktitle = {Findings of the Association for Computational Linguistics: EMNLP},
+  year      = {2024},
+  note      = {arXiv:2410.04199}
+}
+
+% ==== Related Work: self-correction and attribution ====
+@inproceedings{gou2024critic,
+  author    = {Gou, Zhibin and Shao, Zhihong and Gong, Yeyun and Shen, Yelong and Yang, Yujiu and Duan, Nan and Chen, Weizhu},
+  title     = {{CRITIC}: Large Language Models Can Self-Correct with Tool-Interactive Critiquing},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2024},
+  note      = {arXiv:2305.11738}
+}
+
+@inproceedings{huang2024selfcorrect,
+  author    = {Huang, Jie and Chen, Xinyun and Mishra, Swaroop and Zheng, Huaixiu Steven and Yu, Adams Wei and Song, Xinying and Zhou, Denny},
+  title     = {Large Language Models Cannot Self-Correct Reasoning Yet},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2024},
+  note      = {arXiv:2310.01798}
+}
+
+@article{kamoi2024selfcorrection,
+  author  = {Kamoi, Ryo and Zhang, Yusen and Zhang, Nan and Han, Jiawei and Zhang, Rui},
+  title   = {When Can {LLMs} Actually Correct Their Own Mistakes? A Critical Survey of Self-Correction of {LLMs}},
+  journal = {Transactions of the Association for Computational Linguistics (TACL)},
+  volume  = {12},
+  pages   = {1417--1440},
+  year    = {2024},
+  note    = {arXiv:2406.01297}
+}
+
+@inproceedings{zhang2025whowhen,
+  author    = {Zhang, Shaokun and Yin, Ming and Zhang, Jieyu and Liu, Jiale and Han, Zhiguang and Zhang, Jingyang and Li, Beibin and Wang, Chi and Wang, Huazheng and Chen, Yiran and Wu, Qingyun},
+  title     = {Which Agent Causes Task Failures and When? On Automated Failure Attribution of {LLM} Multi-Agent Systems},
+  booktitle = {Proceedings of the International Conference on Machine Learning (ICML)},
+  year      = {2025},
+  note      = {arXiv:2505.00212}
+}

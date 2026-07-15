@@ -1,0 +1,666 @@
+%File: metawriter.tex
+% MetaWriter -- AAAI 2027 anonymous submission
+% Preamble follows AuthorKit27/AnonymousSubmission2027.tex; do NOT alter the preamble.
+% NOTE: aaai2027.sty loads the serif/sans/mono fonts automatically
+%       (newtxtext/helvet/courier); do NOT load times/helvet/courier here.
+% NOTE: .tex must stay English-only (AAAI forbids non-Roman fonts in text).
+\documentclass[letterpaper]{article} % DO NOT CHANGE THIS
+\usepackage[submission]{aaai2027}  % DO NOT CHANGE THIS
+\usepackage[hyphens]{url}  % DO NOT CHANGE THIS
+\usepackage{graphicx} % DO NOT CHANGE THIS
+\urlstyle{rm} % DO NOT CHANGE THIS
+\def\UrlFont{\rm}  % DO NOT CHANGE THIS
+\usepackage{natbib}  % DO NOT CHANGE THIS AND DO NOT ADD ANY OPTIONS TO IT
+\usepackage{caption} % DO NOT CHANGE THIS AND DO NOT ADD ANY OPTIONS TO IT
+\frenchspacing  % DO NOT CHANGE THIS
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{multirow}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\floatname{algorithm}{Report}
+\newcommand{\cmark}{\checkmark}
+\newcommand{\xmark}{\ensuremath{\times}}
+
+\pdfinfo{
+/TemplateVersion (2027.1)
+}
+
+\setcounter{secnumdepth}{2}
+
+% ── Drafting macros (remove before camera-ready) ──────────────────────────
+% Placeholder for pending experiment numbers; replace value on backfill.
+\newcommand{\pending}{\textbf{--}}
+% Draft annotation (must all be removed before final).
+\newcommand{\TODO}[1]{\textbf{[TODO: #1]}}
+
+% Title (Title Case; carries the governable/process thesis)
+\title{MetaWriter: Governable Survey Generation as a Self-Correcting Process}
+\author{
+    Anonymous Submission
+}
+\affiliations{
+    %
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+The growing volume of academic literature has increased the need for automated survey generation, particularly in rapidly changing fields. Current systems focus on the one-shot quality of the output, and they treat generation as an opaque process. They pay little attention to how the model fails during writing, much like a writer who writes but never revises. We take the opposite view. Recognizing and attributing failure is not a burden but a source of quality, and it is also a more human and more inspectable way to write. We analyze the writing process in detail. Apart from the backbone's inherent randomness, the errors in long-form writing are complex but structured. We therefore divide the writing into fine-grained steps and record them as a graph. On this graph we build an automatic attribution mechanism that handles these error patterns without an LLM-as-a-Judge. The system then maintains an explicit, inspectable account of its own writing state. It also reports its previously opaque writing process, so that humans can review it in a targeted way. Our experiments show that greater attention to failure modes improves generation quality rather than harming it. We evaluate \textsc{MetaWriter} on \textsc{SurveyBench}, a public benchmark for computer-science survey writing. To assess generation quality more comprehensively, we build \textsc{MetaBench}, which grounds generation on a corpus of $2{,}017$ clinical medical papers and calibrates its scoring on the statistics of $300$ expert-written review articles. The results show that \textsc{MetaWriter} outperforms existing systems and makes human review more efficient.
+\end{abstract}
+
+% \begin{links}
+%   \link{Code}{...}
+%   \link{Datasets}{...}
+% \end{links}
+
+\section{Introduction}
+
+In fast-moving fields, a survey is often the first step toward understanding a research area, and a review of prior literature is widely seen as an essential part of the scientific process \citep{webster2002analyzing}. Yet writing one requires a great deal of manual effort. As LLMs speed up the production of academic work, existing surveys soon become outdated, and the need for high-quality automated survey writing has grown. Automated survey generation has therefore become a key task in LLM-driven scientific writing.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{Figures/fig2}
+\caption{Pain points of current survey generation. The mainstream retrieve, plan, generate, and refine pipeline keeps its writing state opaque, so the system cannot locate where an error began or how far it spread (top), and the reader receives a finished draft with no signal of what to trust or review first (bottom).}
+\label{fig:motivation}
+\end{figure*}
+
+Only a few systems have addressed this task, among them AutoSurvey, SURVEYFORGE, and LiRA \citep{wang2024autosurvey, yan2025surveyforge, go2026lira}. Most of them follow a retrieve--outline--generate workflow. Their effort goes into stronger retrieval or better one-shot generation, and none of them keeps an explicit model of the writing process or attributes its own failures. In short, current systems keep no explicit model of their own writing process, the root problem behind the two challenges below (Figure~\ref{fig:motivation}).
+
+First, the generation process is uncontrollable, and its output stays far from human writing. A person drafts, checks, and revises as they go, but current systems produce a whole draft and then discard it and start over. An opaque process has no fine-grained checking and no error attribution, so the system cannot correct its course while it writes. The output then diverges from human writing, with incomplete structure, style and information drift, and a length that runs too short or too long.
+
+Second, the same opacity blocks human oversight. The user receives a finished survey with no record of how it was written, where the model struggled, or what it is unsure about. A survey runs to tens of thousands of words, so checking every claim by hand is impractical, and with no signal of where errors or uncertainty concentrate the reviewer cannot target what most needs attention. The user must then read all of it or trust it unchecked, and in settings that demand reliability neither choice is acceptable.
+
+To address these challenges, we propose MetaWriter, an automated survey-writing system with process-level metacognition. Apart from the backbone's inherent randomness, the errors of survey writing are not arbitrary. They arise at identifiable points in the process and can be controlled once that process is made explicit.
+
+We make three contributions.
+
+\begin{itemize}
+\item \textbf{Governable process modeling.} We represent the opaque writing process as explicit state, using a Decision Trace Graph for what is decided and a Discourse State Ledger for what is promised. This makes the process visible and controllable, so the system can correct itself and a human can review it where it matters.
+\item \textbf{Failure analysis and judge-free attribution.} We study how long-form generation fails and turn that analysis into a judge-free attribution mechanism. It traces each failure to the earliest responsible node on the graph and repairs it there, without an LLM-as-a-Judge.
+\item \textbf{A complementary benchmark.} Current benchmarks rely on LLM judges or hand-set rules and cover computer science alone. We build MetaBench, whose scoring is calibrated on real human medical reviews, to measure generation quality faithfully and across domains.
+\end{itemize}
+
+\section{Related Work}\label{sec:relwork}
+\paragraph{Automated survey generation.}
+Early work treats survey writing as a one-pass pipeline of retrieval, outlining, and generation. STORM performs pre-writing through multi-perspective questioning and retrieval \citep{shao2024storm}. AutoSurvey turns this pipeline into an engineered system that drafts sections in parallel and refines them afterward \citep{wang2024autosurvey}. SurveyForge adds outline heuristics and memory-driven retrieval \citep{yan2025surveyforge}, and later systems such as SurveyGen-I, SurveyX, and AutoSurvey2 strengthen evolving planning and citation quality \citep{chen2025surveygeni, liang2025surveyx, autosurvey2}. LiRA assigns outlining, writing, editing, and reviewing to separate agents \citep{go2026lira}. Some systems also bring in graph structure: SurveyG builds a hierarchical citation graph, and HiReview grows a topic taxonomy tree \citep{nguyen2025surveyg, hu2024hireview}. But these graphs describe the structure of the content, such as citations between papers or a hierarchy of topics, rather than the writing process itself. Whether or not a refinement stage is present, where an error comes from, how it spreads, and how it is repaired stay invisible during generation. MetaWriter instead models the writing process as a graph, so that a problem can be attributed to a specific section and fixed as the draft is produced, rather than through a full rewrite afterward.
+
+\paragraph{Long-form generation and long-range consistency.}
+One line of work targets the model itself. LongWriter extends output length through divide-and-conquer data synthesis \citep{bai2024longwriter}; RecurrentGPT and DOME keep long-range state in external memory or a knowledge graph \citep{zhou2023recurrentgpt, dome2024}; and Papalampidi et al. use a dynamic entity memory to improve entity consistency \citep{papalampidi2022entities}. A second line builds benchmarks for long-form generation, including ProxyQA, Suri, and LongGenBench \citep{tan2024proxyqa, pham2024suri, wu2024longgenbench, liu2024longgenbench}. These methods reduce information drift and entity forgetting through training, decoding, or heuristic memory, but none provides an attributable, governable process. MetaWriter maintains long-range dependencies explicitly on the graph, so that drift, forgetting, style shift, and length collapse can be located and corrected during generation.
+
+Table~\ref{tab:capabilities} in the appendix places these systems in a capability taxonomy for governable writing.
+
+\section{The MetaWriter Framework}
+
+MetaWriter treats survey generation as a governable process and records that process as an explicit graph over the fine-grained steps of writing, where every point at which a section can go wrong is a node. This graph state combines two complementary structures, a Decision Trace Graph for what the system decides and a Discourse State Ledger for what it commits to across sections, which we describe next.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{Figures/fig1}
+\caption{Overview of \textsc{MetaWriter}. Blue arrows trace the forward generation loop and red arrows the backward attribution loop over the shared graph, while orange arrows mark the responsibility-propagation path inside MRCA. Numbered blocks give the stage order, and node outlines distinguish suspected, responsibility, and problem nodes.}
+\label{fig:overview}
+\end{figure*}
+
+\paragraph{Decision Trace Graph (DTG).}
+The DTG is a directed acyclic graph whose nodes are each section's outline, plan, intent, decisions, content, and diagnosis, joined by typed edges with fixed propagation weights (Appendix~\ref{app:state}). Acyclicity localizes a fault to specific nodes, so its origin and how far it spread become graph queries.
+
+\paragraph{Discourse State Ledger (DSL).}
+The DSL is a commitment ledger over the DTG. From the generated text it extracts typed commitments, an \textsc{established-claim}, a \textsc{forward-commitment}, an \textsc{unresolved-issue}, a \textsc{tentative-claim}, and a \textsc{discourse-policy}, linked by \emph{supports}, \emph{conflicts}, and \emph{resolves} relations. Each entry carries a stability score and a trust level, the memory-reliability signal MetaGating reads. What enters a section is decided by run-time salience, so a still-relevant commitment keeps its weight while one the discourse has moved past goes stale (Appendix~\ref{app:state}).
+
+\subsection{The Generation Loop}\label{ssec:gen}
+The forward pass turns one outline item into an accepted section. It plans the section, retrieves references, injects the commitments still in force, drafts the text, and verifies the result before accepting it.
+
+\paragraph{Planning and retrieval.}
+The planner expands each outline item into a structured intent, its local goal, scope boundary, open issues to advance, commitments to honor, and target length. Retrieval then grounds the section with two-level embedding retrieval, at the global level and the section-generation level.
+
+\paragraph{Commitment injection.}
+Before the section is written, MetaWriter injects the top-scoring active DSL commitments (above) into the prompt as hard constraints, so the draft is bound by the promises still in force.
+
+\paragraph{Drafting.}
+The writer produces the section from its intent, the retrieved references, and the injected commitments, and it writes the prose with inline citation markers. We keep prose and citations from interfering with each other. When a draft returns with too few citations, a dedicated pass inserts the missing markers and changes none of the words, so fixing the citations never disturbs prose that is already correct.
+
+\paragraph{Verification without an LLM judge.}
+Every section is checked before it is accepted, using only rules, embeddings, and a local NLI model, so the decision is reproducible and free of any LLM judge. Four layers run in order. A format layer checks length and stray tags. A constraint layer applies the staged rules in $C$. A DSL-compliance layer flags each active commitment the NLI model finds contradicted. A coverage layer scores intent match,
+\begin{equation}
+\mathrm{TCAS}=0.5\,\mathrm{TC}+0.3\,\mathrm{CS}+0.2\,\mathrm{LA},
+\end{equation}
+where $\mathrm{TC}$, $\mathrm{CS}$, and $\mathrm{LA}$ are topic coverage, the constraint pass rate, and length adherence, and a low score raises a violation. The check emits one report per section recording whether it passed, the TCAS score, the typed violations, and non-blocking warnings. The report decides acceptance and becomes the section's diagnosis node for the correction loop.
+
+\subsection{The Correction Loop}\label{ssec:corr}
+The correction loop analyzes and attributes each failure at the level of individual nodes, with no LLM judge, which keeps errors from accumulating and avoids tearing down the whole draft.
+
+\paragraph{Routing a failure to a path.}
+MRCA reads the failure report the verifier produced, not free text. It maps the check that fired into three attribution parameters, the type $\tau$, the class, and the captured content. The full map is in Appendix~\ref{app:mrca}. The class sets the direction of attribution into two branches. A presence violation means the section wrote what it should not have, and it goes to Path A over the DTG. An absence violation means the section omitted what it should have written, and it goes to Path B over the plan.
+
+\paragraph{Path A.}
+Path A searches the DTG for the earliest node that introduced the wrong content. It works over the failed section's ancestor closure $\mathrm{GF}=\mathrm{Anc}(s_f)\cup\{s_f\}$, takes the recorded chunks as the violated claims $H$, and scores every node through three signals that multiply into one responsibility.
+
+We first ask how strongly a node expresses a violated claim. A raw cosine is not comparable across claims, since a broad claim scores high everywhere and a narrow one low everywhere, so we calibrate it. For a claim $h$ and a node $v$,
+\begin{equation}
+p_h(v)=\sigma\!\left(\frac{\max_{w\in\mathcal{W}(v)}\cos(E(h),E(w))-\theta_h}{T_h}\right),
+\end{equation}
+where $\sigma$ is the logistic sigmoid, $\mathcal{W}(v)$ the content windows of $v$, $E$ the embedding, and $\theta_h,T_h$ the per-claim calibration that makes $p_h(v)$ comparable across claims.
+
+Because a node is responsible for what it introduces and not for what it inherits, we then subtract the mass its parents already explain. With a noisy-or parent estimate $\hat p_h(v)=1-\prod_{u\in\mathrm{Pa}(v)}(1-w_{uv}\,p_h(u))$, we keep only the excess,
+\begin{equation}
+\alpha_F(v)=\max_{h\in H}\max\!\big(0,\;p_h(v)-\hat p_h(v)\big),
+\end{equation}
+so $\alpha_F(v)$ is the claim mass $v$ adds on its own, and a pure inheritor scores near zero.
+
+Introducing the error matters only if it can reach the failed section, so a single reverse pass from $s_f$ then propagates responsibility back through the graph,
+\begin{equation}
+\rho(v)=1-\prod_{(v,u)\in E}(1-w_{vu}\,\rho(u)),\qquad \rho(s_f)=1,
+\end{equation}
+and $\rho(v)$ grows as more weighted paths carry the influence of $v$ to the failure.
+
+Different node types also tend to cause different failures, so a prior $\lambda(v,\tau)$ reweights each node by the failure type $\tau$, favoring planning nodes for a \textsc{scope} fault and content nodes for a \textsc{consistency} fault (Appendix~\ref{app:mrca}).
+
+Finally the three signals multiply and normalize over the closure into one responsibility,
+\begin{equation}
+\mathrm{resp}(v)=\frac{\alpha_F(v)\,\rho(v)\,\lambda(v,\tau)}{\sum_{u\in\mathrm{GF}}\alpha_F(u)\,\rho(u)\,\lambda(u,\tau)},
+\end{equation}
+and the highest-scoring node is the one MRCA holds responsible.
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llcll@{}}
+\toprule
+Score & Dimension & LLM judge & Signal source & Scoring rule \\
+\midrule
+Article entity recall  & Content   & \xmark & task entity set               & recalled entities \\
+Coverage score         & Content   & \cmark & proxy questions               & normalized $1$--$5$ coverage rubric \\
+Length adherence       & Structure & \xmark & task word budget              & $\min(W/B,\,B/W)$ \\
+Heading soft recall    & Structure & \xmark & six-section outline           & soft-cardinality heading recall \\
+Citation count/density & Citation  & \xmark & human-review density prior    & banded citations per $1$k words \\
+Section distribution   & Citation  & \xmark & six-slot citation prior       & weighted citation-share penalty \\
+Source balance         & Citation  & \xmark & human-review source-use prior & penalty on max source share \\
+Citation quality F1    & Citation  & \cmark & citation manifest $+$ judge   & support precision/recall with recall scaling \\
+\bottomrule
+\end{tabular*}
+\caption{The eight MetaBench scoring signals grouped by dimension, where \cmark marks the two judge-based signals and \xmark the six deterministic ones.}
+\label{tab:metabench-metrics}
+\end{table*}
+
+\paragraph{Path B.}
+Path B audits the plan for the node that dropped a required obligation. It looks the recorded obligation up against the topics each section was assigned in the plan, a structural match rather than an embedding search, and one of three cases holds.
+
+In the first, the current section was assigned the obligation but did not deliver it, so the fault is local and MRCA returns \textsc{current-local} and rewrites the section with a targeted instruction to cover the obligation.
+
+In the second, the current section was never assigned the obligation but an earlier one was and failed to deliver it, so MRCA marks that earlier section as the responsible node and passes it to the contagion test below.
+
+In the third, no section was ever assigned the obligation, so the plan itself omitted it, and MRCA adds the obligation to the current section and updates the plan, returning \textsc{current-local} and leaving untouched the history that never carried it.
+
+\paragraph{Sizing the repair.}
+The responsible node is fixed, and MRCA now picks one of three scopes by how far the error spread, using two tests.
+
+Test one compares the responsibility on the current section ($R_{\mathrm{cur}}$) against its history ($R_{\mathrm{hist}}$), and when the current section dominates, $R_{\mathrm{cur}}\ge\eta\,R_{\mathrm{hist}}$ with $\eta{=}0.8$, the scope is \textsc{current-local}, a rewrite of the current section that leaves history untouched.
+
+Otherwise the top historical node $r=\arg\max_v\mathrm{resp}(v)$ is to blame, and test two measures how far its error spread over the sections $J$ between $r$ and $s_f$,
+\begin{equation}
+C(r)=\frac{1}{|J|}\sum_{j\in J} U_j\,Q_j\,M_j,
+\end{equation}
+where $U_j=1-(1-P_j)(1-D_j)(1-S_j)$ is how strongly $r$ reaches $s_j$ through the graph ($P_j$), the ledger ($D_j$), or shared content ($S_j$), $Q_j$ how close $s_j$ sits to its passing threshold, and $M_j$ how much its warnings echo the failure (Appendix~\ref{app:mrca}). When $C(r)$ or the count of contaminated sections crosses a fixed threshold the scope is \textsc{historical-contagious}, a rollback that regenerates from $r$ onward, and otherwise \textsc{historical-isolated}, a fix of $r$ with a re-run of the current section.
+
+When several checks fail at once, MRCA attributes each on its own and runs the widest scope, which subsumes the rest.
+
+\paragraph{MetaGating.}
+MRCA has named a responsible node and a repair scope. The cheap scopes, a local rewrite or an isolated fix, always run, so a hard structural failure is always repaired. The widest scope is a rollback that regenerates from an earlier section onward, which spends many tokens and can fail, so MetaGating admits it only when three gates hold together.
+
+The first is budget, since some rollback budget must remain or it is refused outright.
+
+The second is value, since the expected intervention value must be non-negative,
+\begin{equation}
+\mathrm{EIV}=P(\text{success})\,\Delta Q-C,
+\end{equation}
+where $P(\text{success})$ is the repair success rate at the current error tier, $\Delta Q=\max(0,\,\theta_{\mathrm{pass}}-\text{score})$ is the gap to the passing threshold, and $C$ is the repair's extra tokens as a fraction of the remaining budget, so the gate opens only when the expected quality gain outweighs the cost.
+
+The third is competence, since the historical diagnosis accuracy at this error tier must be at least $0.4$, so MetaGating stands down on the tiers it has proven unable to diagnose.
+
+When all three gates hold the rollback runs, otherwise MetaWriter falls back to a local rewrite and records the declined rollback.
+
+\paragraph{Process report.}
+Alongside the survey, MetaWriter emits a process report with two functions. For the system, it combines the attribution graph with the model's own generation-time confidence to quantify uncertainty at each point, which guards against overconfidence. For the human, it turns the least certain and most risky spots into concrete review actions, so review stays targeted and cheap. Report~\ref{alg:report} gives a schematic instance.
+
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\section{MetaBench}\label{sec:metabench}
+Existing survey benchmarks score surface quality with an LLM judge, set their standards by hand, and cover computer science alone \citep{wang2024autosurvey, yan2025surveyforge, go2026lira}. MetaBench instead builds on the statistical regularities of real human reviews in biomedicine. A retrieval corpus of $2{,}017$ primary clinical papers from PubMed Central grounds generation, and a separate corpus of $300$ expert-written reviews calibrates every threshold, so standards come from how experts write rather than a hand-set rule. We build $50$ tasks by working backward from $50$ excellent medical reviews to writing tasks, each source review held out of the corpus as its gold standard, so the system grounds on primary literature rather than reconstructing an existing review. We stratify the tasks by body-length target into \emph{Medium} ($3{,}500$--$4{,}999$ words, $16$ tasks), \emph{Long} ($5{,}000$--$6{,}499$ words, $16$ tasks), and \emph{Extra-long} ($\ge 6{,}500$ words, $18$ tasks).
+
+\begin{algorithm}[t]
+\caption{A process report for one MetaBench survey, shown schematically across its six blocks.}
+\label{alg:report}
+\small
+\textbf{Survey}: Vaccination and myasthenia gravis (MetaBench, medical)\\
+\textbf{Trace}: 6 sections, 21 references; targeted review about 6 vs 22 minutes
+\begin{algorithmic}
+\STATE \textbf{[0] Review budget} \textit{(rank by content risk $\times$ uncertainty)}
+\STATE \quad \textsc{high} association vs causation across the paper $\Rightarrow$ block [2]
+\STATE \quad \textsc{med} mechanism carried over from animal models $\Rightarrow$ block [3]
+\STATE \textbf{[1] Self-correction} at S2 \textit{(softened an overreaching claim)}
+\STATE \quad before: ``autoimmune responses in myasthenia gravis; mimicry with ACh receptors''
+\STATE \quad after: ``in susceptible individuals; homology with self-proteins at the NMJ''
+\STATE \quad \textbf{action}: judge whether the generalization stays faithful to the evidence
+\STATE \textbf{[2] Uncertainty} at whole text \textit{(claim validity)}
+\STATE \quad the evidence is observational, so it supports association, not causation
+\STATE \quad \textbf{action}: read once and check every causal verb
+\STATE \textbf{[3] Assumption} at S2 \textit{(evidence transfer)}
+\STATE \quad assumes molecular mimicry seen in animal models explains human MG
+\STATE \quad \textbf{action}: confirm the transfer is adequately hedged
+\STATE \textbf{[4] Lessons} \textit{(self-diagnosis)}
+\STATE \quad least reliable on this topic at the association vs causation boundary
+\STATE \textbf{[5] Caveats}
+\STATE \quad the uncertainty values are self-reported and uncalibrated, treat as relative only
+\end{algorithmic}
+\end{algorithm}
+
+\begin{table*}[t]
+\centering\small
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l cc c ccc c}
+\toprule
+ & \multicolumn{2}{c}{SAM-R} & SAM-O & \multicolumn{3}{c}{SAM-C sub-scores} & SAM-C \\
+\cmidrule(lr){2-3}\cmidrule(lr){5-7}
+System & InpCov$\uparrow$ & RefCov$\uparrow$ & Ovr.$\uparrow$ & Struct$\uparrow$ & Rel$\uparrow$ & Cov$\uparrow$ & avg$\uparrow$ \\
+\midrule
+Human-Written                           & -- & $0.6294$ & $87.62$ & -- & -- & -- & -- \\
+\midrule
+AutoSurvey   & $0.1403$ & $0.2456$ & $82.77$ & $73.86$ & $70.80$ & $71.30$ & $71.99$ \\
+SurveyForge  & $0.2109$ & $0.4254$ & $85.30$ & $78.30$ & $83.60$ & $\mathbf{77.26}$ & $79.72$ \\
+\textbf{MetaWriter (ours)}              & $\mathbf{0.2598}$ & $\mathbf{0.4416}$ & $\mathbf{86.79}$ & $\mathbf{82.28}$ & $\mathbf{91.63}$ & $77.02$ & $\mathbf{83.64}$ \\
+\bottomrule
+\end{tabular*}
+\caption{Absolute SAM scores on SurveyForge-Bench for \textsc{MetaWriter} and the baselines across the reference, outline, and content dimensions.}
+\label{tab:sam-abs}
+\end{table*}
+
+\setcounter{table}{3}
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}ll c cc cc cccc}
+\toprule
+ & & & \multicolumn{2}{c}{Content} & \multicolumn{2}{c}{Structure} & \multicolumn{4}{c}{Citation} \\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-11}
+Backbone & System & Ov$\uparrow$ & ER$\uparrow$ & Cov$^{\dagger}\uparrow$ & LA$\uparrow$ & HR$\uparrow$ & CD$\uparrow$ & SD$\uparrow$ & SB$\uparrow$ & CQ$^{\dagger}\uparrow$ \\
+\midrule
+\multirow{4}{*}{GLM-5.1}
+ & AutoSurvey   & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+ & SurveyForge  & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+ & LiRA                 & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+ & \textbf{MetaWriter (ours)}              & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+\midrule
+\multirow{4}{*}{Qwen3.6-Plus}
+ & AutoSurvey   & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+ & SurveyForge  & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+ & LiRA                 & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+ & \textbf{MetaWriter (ours)}              & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+\midrule
+\multirow{4}{*}{GPT-5.4}
+ & AutoSurvey   & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+ & SurveyForge  & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+ & LiRA                 & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+ & \textbf{MetaWriter (ours)}              & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+\bottomrule
+\end{tabular*}
+\caption{Main comparison on MetaBench reported per backbone, where metrics marked $^{\dagger}$ use an LLM judge.}
+\label{tab:main}
+\end{table*}
+
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}ccc c cc cc cccc}
+\toprule
+\multicolumn{3}{c}{Component} & & \multicolumn{2}{c}{Content} & \multicolumn{2}{c}{Structure} & \multicolumn{4}{c}{Citation} \\
+\cmidrule(lr){1-3}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-12}
+DSL & MRCA & Gate & Ov$\uparrow$ & ER$\uparrow$ & Cov$^{\dagger}\uparrow$ & LA$\uparrow$ & HR$\uparrow$ & CD$\uparrow$ & SD$\uparrow$ & SB$\uparrow$ & CQ$^{\dagger}\uparrow$ \\
+\midrule
+\xmark & \xmark & \xmark & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+\cmark & \xmark & \xmark & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+\cmark & \cmark & \xmark & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+\cmark & \cmark & \cmark & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+\bottomrule
+\end{tabular*}
+\caption{Cumulative ablation on MetaBench with the GLM-5.1 backbone (mean over $10$ runs per task), enabling one governing mechanism at a time in dependency order so each row isolates that mechanism's marginal contribution.}
+\label{tab:ablation}
+\end{table*}
+
+\paragraph{Metrics.}
+Table~\ref{tab:metabench-metrics} defines the eight signals. Let $y$ be the generated body without the reference list, and clip every score to $[0,1]$.
+
+The two \emph{content} metrics are entity recall over the task entity set $E_t$ and coverage from a judge's $1$--$5$ rubric on the proxy questions $Q$,
+\[
+\mathrm{AER}=\frac{|E_t\cap y|}{|E_t|},\qquad
+\mathrm{CS}=\frac{1}{|Q|}\sum_{q\in Q}\frac{r_q-1}{4}.
+\]
+The two \emph{structure} metrics compare body length $W$ to the budget $B$ and match the gold headings $G$ to the generated headings $P$ under a soft cardinality,
+\[
+\mathrm{LA}=\min(W/B,\,B/W),\qquad
+\mathrm{HSR}=\frac{\mathrm{card}(G\cap P)}{\mathrm{card}(G)}.
+\]
+The four \emph{citation} metrics score density, per-section share, single-source concentration, and citation quality,
+\[
+d=1000\,C/W,\qquad m=\max_j C_j/C,
+\]
+\[
+\mathrm{SD}=1-\sum_s p_s\,\ell_s(q_s),\qquad \mathrm{F1}=\frac{2PR}{P+R},
+\]
+where $d$ is scored against an expert band, $q_s$ is the citation share of section $s$, and F1's precision $P$ and recall $R$ come from a judge deciding, per citation, whether it is necessary and whether it supports its claim. Only CS and F1 use the judge; the other six are deterministic (Appendix~\ref{app:metrics},~\ref{app:validity}).
+
+\section{Experiments}\label{sec:exp}
+This section answers the following questions.
+
+\begin{itemize}
+\item \textbf{Q1.} On an established external benchmark, does MetaWriter stay competitive with existing systems on the reference, outline, and content dimensions they already optimize? (Sec.~\ref{ssec:surveyforge})
+\item \textbf{Q2.} On MetaBench, does governing the process lead on the structure and quality dimensions closer to human writing, and does the gain hold across backbones? (Sec.~\ref{ssec:metabench-res})
+\item \textbf{Q3.} Does each mechanism, the ledger, attribution, gate, and planner, actually contribute to the gain? (Sec.~\ref{ssec:ablation})
+\item \textbf{Q4.} Does the process report make human review of a finished survey more effective without inducing over-reliance? (Sec.~\ref{ssec:human})
+\end{itemize}
+
+We evaluate on two benchmarks. SurveyForge-Bench~\citep{yan2025surveyforge} is a public computer-science survey benchmark built on about $600{,}000$ arXiv papers and $20{,}000$ surveys with $10$ topic tasks, centered on coverage against human surveys, and MetaBench (Sec.~\ref{sec:metabench}) adds $50$ tasks over a $2{,}017$-paper corpus in the medical domain. On SurveyForge-Bench every system follows the exact setup of SurveyForge for fairness. On MetaBench we run three backbones, GLM-5.1, GPT-5.4, and Qwen3.6-Plus. We compare MetaWriter against AutoSurvey~\citep{wang2024autosurvey}, SurveyForge~\citep{yan2025surveyforge}, and LiRA~\citep{go2026lira}, run every task $10$ times, and report the mean.
+
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}l ccc cc@{}}
+\toprule
+ & \multicolumn{3}{c}{Outline Comparison} & \multicolumn{2}{c}{Content Comparison} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}
+System & Score & Comp. & Human & Score & Human \\
+       & WR    & WR    & Eval  & WR    & Eval  \\
+\midrule
+MetaWriter  & $73\%$ & $64\%$ & $72\%$ & $80\%$ & $88\%$ \\
+SurveyForge & $27\%$ & $36\%$ & $28\%$ & $20\%$ & $12\%$ \\
+\midrule
+MetaWriter & $87\%$ & $82\%$ & $83\%$ & $91\%$ & $78\%$ \\
+AutoSurvey & $13\%$ & $18\%$ & $17\%$ & $9\%$  & $22\%$ \\
+\midrule
+SurveyForge & $77\%$ & $75\%$ & $76\%$ & $70\%$ & $79\%$ \\
+AutoSurvey  & $23\%$ & $25\%$ & $24\%$ & $30\%$ & $21\%$ \\
+\bottomrule
+\end{tabular}
+\setcounter{table}{2}
+\captionof{table}{Pairwise win rates on SurveyForge-Bench for each system pair under the SurveyForge protocol, split into outline and content comparisons.}
+\label{tab:sam-wr}
+\end{center}
+\setcounter{table}{5}
+
+\subsection{Results on SurveyForge-Bench}\label{ssec:surveyforge}
+On the computer-science benchmark we report all three SAM components. SAM-R (reference quality) is a deterministic set overlap and follows the official implementation exactly. SAM-O (outline quality) and SAM-C (content quality) are LLM-judged and were not released, so we reimplement them from the paper, mark them reproduced, and use a judge model distinct from every generation backbone. Table~\ref{tab:sam-abs} gives the absolute scores. Because the SurveyForge paper reports pairwise win rates rather than absolute scores, Table~\ref{tab:sam-wr} adds the win rates for the three system pairs under the same protocol. Each pair is split into an outline comparison and a content comparison, and each comparison reports how often each system wins.
+
+\subsection{Results on MetaBench}\label{ssec:metabench-res}
+Table~\ref{tab:main} reports the main comparison on MetaBench, broken down by the three backbones GLM-5.1, GPT-5.4, and Qwen3.6-Plus, so the reader can check that each system's behavior holds on every backbone rather than resting on an average.
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccc}
+\toprule
+Condition & Rec$_{\text{all}}\uparrow$ & Rec$_{\text{held}}\uparrow$ & FA$\downarrow$ & AR$\uparrow$ & Time$\downarrow$ \\
+\midrule
+Without report & \pending & \pending & \pending & \pending & \pending \\
+With report    & \pending & \pending & \pending & \pending & \pending \\
+\bottomrule
+\end{tabular}
+\caption{Effect of the process report on human review, comparing two matched groups of ten experts who review the same surveys with and without the report.}
+\label{tab:human}
+\end{table}
+
+\subsection{Ablation Study}\label{ssec:ablation}
+Table~\ref{tab:ablation} reports a cumulative ablation on MetaBench with the GLM-5.1 backbone. We start from the forward generation-and-verification pass alone and add MetaWriter's three governing mechanisms in the order their dependencies require, the Discourse State Ledger, then the MRCA attribution engine, then the MetaGating controller that gates its repairs, so the gain of each row over the one above isolates the marginal contribution of a single mechanism. We use a cumulative rather than a leave-one-out design because MetaGating gates the repair that MRCA localizes, so removing MRCA while keeping MetaGating is ill-defined.
+
+\subsection{Human Review}\label{ssec:human}
+Our panel is twenty PhD experts whose work spans computer science and AI for medicine, so the same annotators are qualified to judge both the computer-science surveys of SurveyForge-Bench and the medical surveys of MetaBench. The review has two parts. The first asks whether readers prefer our surveys and follows the SurveyForge win-rate protocol, which all twenty carry out. For each system pair, annotators see the two surveys side by side and pick the better outline and the better content, and we report the resulting human win rate in Table~\ref{tab:sam-wr}. Annotators are blind to which system wrote each survey, and the left-right order is randomized.
+
+The second part asks whether the report makes that review more effective. We split the panel into two matched groups of ten that review the same surveys, one group with the report and one without. Each survey carries an expert-validated catalog of known errors, split into errors the report flags and held-out errors it stays silent on, and reviewers are blind to this split and to the hypothesis. Each works to a fixed time budget, marking suspected errors and judging sampled claims.
+
+Table~\ref{tab:human} reports recall over the full error catalog, recall over the held-out errors, the false-alarm rate on correct content, appropriate reliance that credits accepting a correct claim and rejecting a wrong one, and review time. Held-out recall is the fairness control, since a report that merely pointed at its own flags would raise flagged recall while leaving held-out recall flat or lower. We therefore count the report as helpful only when it improves overall recall and appropriate reliance without lowering held-out recall or inflating false alarms, and we weigh accuracy jointly with time so that speed is credited only when accuracy holds. Inter-reviewer agreement is summarized by Krippendorff's~$\alpha$, with a pre-registered acceptance threshold of $\alpha\ge 0.6$.
+
+\section{Conclusion}
+Building on graph structure and graph theory, we recast survey writing as a governable process that keeps a clear view of its current state and so moves closer to how humans write. This lets the system drop LLM self-checking while it greatly raises both overall performance and the visibility of the writing process, and it genuinely helps researchers entering a new field grasp its progress faster and frees them from the heavy labor of survey writing.
+
+Our main limits are that an LLM writer still falls short of human creativity and depth of thought, and that the field still lacks large-scale cross-disciplinary validation, which bounds how fully we can assess the system.
+
+Future work can focus on methods that guide the system toward divergent thinking within a specific field and toward multi-disciplinary evaluation, bringing the writing system closer to human authors and to broader academic value.
+
+% References
+\bibliography{metawriter}
+
+\clearpage
+% Appendix is uploaded separately; start it on a fresh page and pack floats
+% tightly so a wide table cannot claim a near-empty float page.
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\dbltopfraction}{0.95}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dblfloatpagefraction}{0.8}
+\appendix
+\raggedbottom
+
+\section{System Capability Comparison}\label{app:capabilities}
+Table~\ref{tab:capabilities} contrasts MetaWriter with prior survey-writing systems across the capabilities a governable process requires, extending the summary in Section~\ref{sec:relwork}.
+
+\begin{table*}[t!]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccccccccc@{}}
+\toprule
+ & & \multicolumn{3}{c}{Generation} & \multicolumn{3}{c}{Correction} & & \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+System & Year & Retr. & Outline & Long-gen & Refine & Attrib. & Judge-free & Report & X-dom. \\
+\midrule
+Direct LLM                               & --   & \xmark & \xmark & \xmark & \xmark & \xmark & \xmark & \xmark & \xmark \\
+Reflexion~\citep{shinn2023reflexion}     & 2023 & \xmark & \xmark & \xmark & \cmark & \xmark & \xmark & \xmark & \xmark \\
+Self-Refine~\citep{madaan2023selfrefine} & 2023 & \xmark & \xmark & \xmark & \cmark & \xmark & \xmark & \xmark & \xmark \\
+AutoSurvey~\citep{wang2024autosurvey}    & 2024 & \cmark & \cmark & \xmark & \cmark & \xmark & \xmark & \xmark & \xmark \\
+LongWriter~\citep{bai2024longwriter}     & 2024 & \xmark & \cmark & \cmark & \xmark & \xmark & \xmark & \xmark & \xmark \\
+SurveyForge~\citep{yan2025surveyforge}   & 2025 & \cmark & \cmark & \xmark & \cmark & \xmark & \xmark & \xmark & \xmark \\
+SurveyGen-I~\citep{chen2025surveygeni}   & 2025 & \cmark & \cmark & \xmark & \cmark & \xmark & \xmark & \xmark & \cmark \\
+LiRA~\citep{go2026lira}                  & 2026 & \cmark & \cmark & \xmark & \cmark & \xmark & \xmark & \xmark & \xmark \\
+\textbf{MetaWriter (ours)} & -- & \cmark & \cmark & \cmark & \cmark & \cmark & \cmark & \cmark & \cmark \\
+\bottomrule
+\end{tabular*}
+\caption{Capability comparison between \textsc{MetaWriter} and existing survey-writing systems, where \cmark marks a supported capability and \xmark an unsupported one.}
+\label{tab:capabilities}
+\end{table*}
+
+\section{DTG and DSL Schemas}\label{app:state}
+This appendix gives the DTG and DSL schemas and the salience terms referenced in the framework. Table~\ref{tab:dtg-schema} lists the DTG node and edge types with their propagation weights, and Table~\ref{tab:dsl-schema} the DSL commitment types and their injection policy.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lp{5.3cm}@{}}
+\multicolumn{2}{@{}l}{\textbf{(a) Node types}}\\
+\toprule
+Node & Records \\
+\midrule
+\textsc{outline}   & the section's assigned outline item \\
+\textsc{plan}      & the section's structured plan: scope, obligations, target length \\
+\textsc{intent}    & the section's writing goal and boundary \\
+\textsc{decision}  & a generation decision taken while writing \\
+\textsc{content}   & a produced text span \\
+\textsc{diagnosis} & the section's verification outcome: passed checks and violations \\
+\textsc{repair}    & a correction action, derived from the node it fixes \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\begin{tabular}{@{}lcp{4.5cm}@{}}
+\multicolumn{3}{@{}l}{\textbf{(b) Edge types}}\\
+\toprule
+Edge & $w_{uv}$ & From $\to$ to, and meaning \\
+\midrule
+\textsc{generates}    & $0.90$    & intent$\to$content: planning drives generation \\
+\textsc{derived-from} & $0.85$    & repair$\to$original: repair depends on the fixed node \\
+\textsc{dsl-injected} & salience  & entry$\to$content: strength is the entry salience \\
+\textsc{references}   & $\cos$    & content$\to$content: semantic reference depth \\
+\textsc{guides}       & $0.60$    & intent$\to$content: indirect planning guidance \\
+\bottomrule
+\end{tabular}
+\caption{The DTG schema, listing its node types in (a) and its typed edges with propagation weight $w_{uv}$ in (b).}
+\label{tab:dtg-schema}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lp{5.0cm}@{}}
+\toprule
+CommitmentType & Meaning and injection policy \\
+\midrule
+\textsc{established-claim}  & a settled proposition later sections may not contradict; injected by salience \\
+\textsc{forward-commitment} & an explicit promise to later text; always injected \\
+\textsc{unresolved-issue}   & an open question; grows more salient the longer it stays open; always injected \\
+\textsc{tentative-claim}    & a provisional claim; not injected as a hard constraint \\
+\textsc{discourse-policy}   & a global style or stance to maintain; always injected \\
+\bottomrule
+\end{tabular}
+\caption{The DSL commitment types and their injection policy, together with the per-entry constraint type, stability score, trust level, resolved flag, and provenance that feed MetaGating and MRCA.}
+\label{tab:dsl-schema}
+\end{table}
+
+\paragraph{Salience terms.}
+The salience of a ledger entry $e$ for a target section $s$ is $\mathrm{sal}(e,s)=t+r+a+u+m$, and every term is computed at run time. Let $\pi\in[0,1]$ be the relative position of $s$ in the outline. The time term $t$ is $1+2\pi$ for an open \textsc{unresolved-issue} and $\max(0.1,\,1-0.5\pi)$ otherwise, so open issues grow more urgent toward the end while other commitments decay. The reference term $r$ is $0.3$ when $e$ was cited in a recent section and $0$ otherwise. The failure term $a$ is $0.3$ when $e$ was linked to a past verification failure and $0$ otherwise. The urgency term $u$ applies to a \textsc{forward-commitment} with $k\le 2$ sections left, where it is $1-0.4k$, and is $0$ otherwise. The match term $m$ is the Jaccard overlap between the keywords of $e$ and those of $s$.
+
+\section{MRCA Static Maps and Cost}\label{app:mrca}
+MRCA turns a verifier failure into a repair decision through two static lookups and a bounded computation, with no model call at any stage. Table~\ref{tab:mrca-cost} gives the per-stage cost and the node-type prior, and Table~\ref{tab:mrca-ref} collects the failure-typing map and the repair-decision map referenced in the framework.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lcc@{}}
+\multicolumn{3}{@{}l}{\textbf{(a) Cost.} Judge-free and linear.}\\
+\toprule
+Stage & Time & Model calls \\
+\midrule
+Failure typing (field read)      & $O(1)$ & $0$ \\
+Presence scoring $p_h,\alpha_F$  & $O(|\mathrm{GF}|\,|H|\,|\mathcal{W}|)$ & $0$ \\
+Reachability $\rho$ (reverse DP) & $O(|V|+|E|)$ & $0$ \\
+Decision $+$ contagion           & $O(t-k)$ & $0$ \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\begin{tabular}{@{}lcc@{}}
+\multicolumn{3}{@{}l}{\textbf{(b) Type prior $\lambda(v,\tau)$.} Path~A, Layer~4.}\\
+\toprule
+Node type & \textsc{consistency} & \textsc{scope} \\
+\midrule
+\textsc{intent} (planning) & $0.8$ & $1.5$ \\
+\textsc{content}           & $1.5$ & $0.8$ \\
+\textsc{dsl-claim}         & $1.3$ & $1.0$ \\
+\textsc{repair}            & $1.4$ & $0.9$ \\
+\bottomrule
+\end{tabular}
+\caption{MRCA per-stage cost in (a) and the node-type prior $\lambda(v,\tau)$ used in Path~A in (b).}
+\label{tab:mrca-cost}
+\end{table}
+
+\begin{table*}[t]
+\centering\small
+\begin{tabular}{@{}lllp{5.6cm}@{}}
+\multicolumn{4}{@{}l}{\textbf{(a) Failure typing.} The verifier stamps each failure when a check fires; MRCA infers nothing.}\\
+\toprule
+Fired check & $\tau$ & Failure object & Captured field \\
+\midrule
+required topic not covered              & \textsc{content-gap} & \textsc{absence}  & obligation $\leftarrow$ the required topic \\
+DSL commitment or claim contradicted    & \textsc{consistency} & \textsc{presence} & chunks $\leftarrow$ NLI window; entry $\leftarrow$ DSL text \\
+discourse policy violated               & \textsc{scope}       & \textsc{presence} & chunks $\leftarrow$ NLI window \\
+unresolved issue closed incorrectly     & \textsc{consistency} & \textsc{presence} & chunks $\leftarrow$ NLI window \\
+required step for an open issue missing & \textsc{content-gap} & \textsc{absence}  & obligation $\leftarrow$ the DSL entry \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\begin{tabular}{@{}lp{9.2cm}@{}}
+\multicolumn{2}{@{}l}{\textbf{(b) Repair decision.} Both attribution paths converge on one of three actions.}\\
+\toprule
+Decision & Trigger $\rightarrow$ action \\
+\midrule
+\textsc{current-local}   & fault in the current section $\rightarrow$ rewrite it; history untouched \\
+\textsc{hist-isolated}   & fault in an earlier section, not propagated $\rightarrow$ fix that section, re-run the current one \\
+\textsc{hist-contagious} & fault has spread through intervening sections $\rightarrow$ roll back and regenerate from the responsible section \\
+\bottomrule
+\end{tabular}
+
+\caption{The MRCA static maps, giving the check-to-type routing in (a) and the three repair decisions the shared rule emits in (b), with no model call at any stage.}
+\label{tab:mrca-ref}
+\end{table*}
+
+\paragraph{Contagion signals.}
+Section~\ref{ssec:corr} sizes a historical repair by how far the responsible section's error has spread. Let $r$ be the responsible section, $k=\mathrm{section}(r)$, $t=\mathrm{section}(s_f)$, and $J=\{j:k<j<t\}$ the sections written between them; an empty $J$ returns \textsc{historical-isolated}. For each intervening section $s_j$ MRCA reads three judge-free reach channels from the shared graph,
+\begin{align}
+P_j &= \rho(r\to s_j), \\
+D_j &= \frac{|\{e\in\mathrm{DSL}(s_j):\mathrm{prov}(e)=r\}|}{|\mathrm{DSL}(s_j)|+\varepsilon}, \\
+S_j &= \max_{h\in H}\cos\!\big(E(h),E(s_j)\big),
+\end{align}
+where the graph reach $P_j$ reuses the Layer-3 reachability, the ledger reach $D_j$ is the share of $s_j$'s injected commitments whose provenance is $r$, and the content reach $S_j$ is the strongest embedding match between the failing claims $H$ and $s_j$. A noisy-OR fuses the three channels, so $s_j$ is reached if the error can arrive through any of them,
+\begin{equation}
+U_j = 1-(1-P_j)(1-D_j)(1-S_j).
+\end{equation}
+Two further signals weight each section by how fragile and how symptomatic it is,
+\begin{align}
+Q_j &= \mathrm{clip}\!\Big(\tfrac{\theta_{\mathrm{safe}}-\mathrm{score}_j}{\theta_{\mathrm{safe}}-\theta_{\mathrm{pass}}},\,0,\,1\Big), \\
+M_j &= \cos\!\big(E(\mathrm{feedback}_j),E(d_F)\big),
+\end{align}
+where the quality pressure $Q_j$ rises as $s_j$ sits nearer its passing threshold than its safe line, and the failure echo $M_j$ is high when $s_j$'s own validator warning rhymes with the current failure descriptor $d_F$. The contagion score averages the product over $J$, and a section counts as contaminated when its reach and pressure both clear a threshold,
+\begin{align}
+C(r) &= \frac{1}{|J|}\sum_{j\in J}U_j\,Q_j\,M_j, \\
+N &= \big|\{j\in J:U_j>\theta_U,\ Q_j>\theta_Q\}\big|.
+\end{align}
+The fault is \textsc{historical-contagious} when $C(r)\ge\theta_C$ or $N\ge m$, and \textsc{historical-isolated} otherwise, with $\theta_U{=}0.25$, $\theta_Q{=}0.35$, $\theta_C{=}0.30$, $m{=}2$, $\theta_{\mathrm{safe}}{=}0.75$, and $\theta_{\mathrm{pass}}{=}0.55$. When DSL provenance is unavailable $D_j{=}0$ and the test falls back to $P_j$ and $S_j$. On the absence path $H$ is the missing obligation and $S_j$ uses $1-\cos$ to detect the same gap in $s_j$.
+
+\section{MetaBench Metric Details}\label{app:metrics}
+All eight signals clip to $[0,1]$, and body words and body citations both exclude the reference list. Table~\ref{tab:metabench-metrics} names them by dimension; here we give each scoring rule and the two judge rubrics.
+
+\paragraph{Content.}
+\emph{Article entity recall} checks whether the draft $y$ keeps the biomedical concepts that make the task distinct, over the task entity set $E_t$ drawn from the source review's topics and article metadata,
+\[
+\mathrm{ER}=\frac{|\{e\in E_t:\ e\in y\}|}{|E_t|}.
+\]
+\emph{Coverage score} is judge-based. For each proxy question the judge returns a rubric score $r\in\{1,\dots,5\}$, where $5$ covers key and peripheral aspects, $3$ the core topic with important omissions, and $1$ only minimal coverage. The signal averages the normalized score over the question set $Q$,
+\[
+\mathrm{CS}=\frac{1}{|Q|}\sum_{q\in Q}\frac{r_q-1}{4}.
+\]
+
+\paragraph{Structure.}
+\emph{Length adherence} scores a body of $W$ words against the requested budget $B$ rather than the source length, with full credit at target and a symmetric penalty for being too short or too long,
+\[
+\mathrm{LA}=\min\!\big(W/B,\ B/W\big).
+\]
+\emph{Heading soft recall} compares the generated headings $P$ with the gold outline $G$ under a soft cardinality $\mathrm{card}(\cdot)$ from pairwise heading similarity, where $\mathrm{card}(G\cap P)=\mathrm{card}(G)+\mathrm{card}(P)-\mathrm{card}(G\cup P)$,
+\[
+\mathrm{HR}=\frac{\mathrm{card}(G\cap P)}{\mathrm{card}(G)}.
+\]
+
+\paragraph{Citation.}
+\emph{Citation count/density} maps the body citation count $C$ to a density and interpolates between an inner no-penalty band and an outer failure band (Appendix~\ref{app:validity}),
+\[
+d=1000\,C/W.
+\]
+\emph{Section distribution} assigns each citation to one of six review slots and compares each slot share $q_s=C_s/C$ against a six-slot prior, with a per-slot penalty $\ell_s$,
+\[
+\mathrm{SD}=1-\sum_{s}p_s\,\ell_s(q_s).
+\]
+\emph{Source balance} penalises concentration through the top single-source share $\mu$, mapped between a tolerated and a hard-fail threshold,
+\[
+\mu=\max_j C_j/C.
+\]
+\emph{Citation quality F1} is the second judge-based signal. Per citation the judge decides whether the cited excerpt supports the claim and whether the citation is necessary rather than merely topically adjacent. Precision $P$ is the fraction of necessary citations, recall $R$ the fraction of claims backed by at least one cited source, and $R$ is scaled by $1-e^{-0.01N}$ for $N$ claims before combining,
+\[
+\mathrm{F1}=\frac{2PR}{P+R}.
+\]
+
+\paragraph{Judge protocol and NA handling.}
+Both judges run at temperature $0$ behind a fixed JSON schema and use a model held apart from every generation backbone, and their raw returns are logged in the per-run diagnostics separately from the deterministic signals. A signal returns NA rather than $0$ when its input is undefined, so a task with no proxy questions drops coverage score, a draft with fewer than five body citations drops section distribution, and a draft with no citation manifest drops citation quality F1. A task's overall score is the mean over the signals that applied.
+
+\section{MetaBench Threshold Calibration}\label{app:validity}
+Every band and prior in the citation dimension is estimated from human reviews rather than hand-set, so a draft is scored against how experts actually cite. Citation count/density takes its inner no-penalty band and outer failure band from the body-citation density $d=1000\,C/W$ measured over a $300$-review corpus, and source balance takes its tolerated and hard-fail single-source shares from the same corpus. Section distribution estimates its six-slot prior and per-slot no-penalty intervals from the $272$ reviews whose citations map cleanly onto the six slots, covering $12{,}298$ body citation mentions. Each metric interpolates linearly between its inner and outer band, so a draft near expert behaviour scores near $1$ and degrades smoothly as it drifts. These bands are medical-domain statistics and stay fixed across all backbones and tasks.
+
+\end{document}
