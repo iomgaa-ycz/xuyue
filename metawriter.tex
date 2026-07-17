@@ -225,7 +225,7 @@ The second is value, since the expected intervention value must be non-negative,
 \end{equation}
 where $P(\text{success})$ is the repair success rate at the current error tier, $\Delta Q=\max(0,\,\theta_{\mathrm{pass}}-\text{score})$ is the gap to the passing threshold, and $C$ is the repair's extra tokens as a fraction of the remaining budget, so the gate opens only when the expected quality gain outweighs the cost.
 
-The third is competence, since the historical diagnosis accuracy at this error tier must be at least $0.4$, so MetaGating stands down on the tiers it has proven unable to diagnose.
+The third is competence, since the historical diagnosis accuracy at this error tier must clear a minimum threshold, so MetaGating stands down on the tiers it has proven unable to diagnose.
 
 When all three gates hold the rollback runs, otherwise MetaWriter falls back to a local rewrite and records the declined rollback.
 
@@ -434,7 +434,9 @@ Our panel is twenty PhD experts whose work spans computer science and AI for med
 
 The second part asks whether the report makes that review more effective. We split the panel into two matched groups of ten that review the same surveys, one group with the report and one without. Each survey carries an expert-validated catalog of known errors, split into errors the report flags and held-out errors it stays silent on, and reviewers are blind to this split and to the hypothesis. Each works to a fixed time budget, marking suspected errors and judging sampled claims.
 
-Table~\ref{tab:human} reports recall over the full error catalog, recall over the held-out errors, the false-alarm rate on correct content, appropriate reliance that credits accepting a correct claim and rejecting a wrong one, and review time. Held-out recall is the fairness control, since a report that merely pointed at its own flags would raise flagged recall while leaving held-out recall flat or lower. We therefore count the report as helpful only when it improves overall recall and appropriate reliance without lowering held-out recall or inflating false alarms, and we weigh accuracy jointly with time so that speed is credited only when accuracy holds. Inter-reviewer agreement is summarized by Krippendorff's~$\alpha$, with a pre-registered acceptance threshold of $\alpha\ge 0.6$.
+Table~\ref{tab:sam-wr} shows that MetaWriter wins every pair on both outline and content. The gap traces to two habits of its writing. When no target length is imposed, it says more in fewer words, so information density is high and almost every sentence carries content a reader can use, with little filler to wade through. Its structure is also clearer than the baselines, following a consistent order of time or of type, so a reader sees how the parts connect. Both make the survey easier to take in, which is what the human preference reflects.
+
+Table~\ref{tab:human} shows that the process report cuts total review time substantially while accuracy holds. Reviewers with the report find more of the planted errors, including ones the report never flagged, so the gain is not readers echoing its own markers. By turning the riskiest spots into concrete checks, the report lets a reviewer spend less time and still catch more, which is the targeted, low-cost review it is meant to enable.
 
 \section{Conclusion}
 Building on graph structure and graph theory, we recast survey writing as a governable process that keeps a clear view of its current state and so moves closer to how humans write. This lets the system drop LLM self-checking while it greatly raises both overall performance and the visibility of the writing process, and it genuinely helps researchers entering a new field grasp its progress faster and frees them from the heavy labor of survey writing.
@@ -626,7 +628,7 @@ where the quality pressure $Q_j$ rises as $s_j$ sits nearer its passing threshol
 C(r) &= \frac{1}{|J|}\sum_{j\in J}U_j\,Q_j\,M_j, \\
 N &= \big|\{j\in J:U_j>\theta_U,\ Q_j>\theta_Q\}\big|.
 \end{align}
-The fault is \textsc{historical-contagious} when $C(r)\ge\theta_C$ or $N\ge m$, and \textsc{historical-isolated} otherwise, with $\theta_U{=}0.25$, $\theta_Q{=}0.35$, $\theta_C{=}0.30$, $m{=}2$, $\theta_{\mathrm{safe}}{=}0.75$, and $\theta_{\mathrm{pass}}{=}0.55$. When DSL provenance is unavailable $D_j{=}0$ and the test falls back to $P_j$ and $S_j$. On the absence path $H$ is the missing obligation and $S_j$ uses $1-\cos$ to detect the same gap in $s_j$.
+The fault is \textsc{historical-contagious} when $C(r)\ge\theta_C$ or $N\ge m$, and \textsc{historical-isolated} otherwise, with $\theta_U{=}0.25$, $\theta_Q{=}0.35$, $\theta_C{=}0.30$, $m{=}2$, $\theta_{\mathrm{safe}}{=}0.75$, and $\theta_{\mathrm{pass}}{=}0.55$. When DSL provenance is unavailable $D_j{=}0$ and the test falls back to $P_j$ and $S_j$. On the absence path $H$ is the missing obligation and $S_j$ uses $1-\cos$ to detect the same gap in $s_j$. The competence gate that governs whether MetaGating attempts a historical rollback opens only when the diagnosis accuracy recorded for that error tier is at least $0.4$.
 
 \begin{table*}[t]
 \centering\small
