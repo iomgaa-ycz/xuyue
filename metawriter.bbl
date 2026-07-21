@@ -1,4 +1,4 @@
-\begin{thebibliography}{21}
+\begin{thebibliography}{22}
 \providecommand{\natexlab}[1]{#1}
 
 \bibitem[{Bai et~al.(2024)}]{bai2024longwriter}
@@ -154,6 +154,12 @@ Yan, X.; Feng, S.; Yuan, J.; Xia, R.; Wang, B.; Zhang, B.; and Bai, L. 2025.
 \newblock In \emph{Proceedings of the Annual Meeting of the Association for
   Computational Linguistics (ACL)}.
 \newblock ArXiv:2503.04629; VERIFY pages.
+
+\bibitem[{Yu et~al.(2025)Yu, Zhang, Liu, Ding, Sun, and Jin}]{yu2025frame}
+Yu, C.; Zhang, Y.; Liu, Z.; Ding, Z.; Sun, Y.; and Jin, Z. 2025.
+\newblock {FRAME}: Feedback-Refined Agent Methodology for Enhancing Medical
+  Research Insights.
+\newblock arXiv:2505.04649.
 
 \bibitem[{Zhou et~al.(2023)}]{zhou2023recurrentgpt}
 Zhou, W.; et~al. 2023.
