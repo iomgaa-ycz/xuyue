@@ -119,7 +119,7 @@ MetaWriter records generation in two structures: a Decision Trace Graph over how
 The DTG is a directed acyclic graph whose nodes are each section's outline, plan, intent, decisions, content, and diagnosis, joined by typed edges with fixed propagation weights (Appendix~\ref{app:state}). Acyclicity localizes a fault to specific nodes, so its origin and how far it spread become graph queries.
 
 \paragraph{Discourse State Ledger (DSL).}
-The DSL is a commitment ledger over the DTG. From the generated text it extracts typed commitments, an \textsc{established-claim}, a \textsc{forward-commitment}, an \textsc{unresolved-issue}, a \textsc{tentative-claim}, and a \textsc{discourse-policy}, linked by \emph{supports}, \emph{conflicts}, and \emph{resolves} relations. Each entry carries a stability score and a trust level, the memory-reliability signal MetaGating reads. What enters a section is decided by run-time salience, so a still-relevant commitment keeps its weight while one the discourse has moved past goes stale (Appendix~\ref{app:state}).
+The DSL is a commitment ledger over the DTG. From the generated text it extracts typed commitments, an \textsc{established-claim}, a \textsc{forward-commitment}, an \textsc{unresolved-issue}, a \textsc{tentative-claim}, and a \textsc{discourse-policy}, linked by \emph{supports}, \emph{conflicts}, and \emph{resolves} relations. Before writing a section we score every entry for salience against what that section must cover (Appendix~\ref{app:state}), and inject the selected entries into the generator.
 
 \subsection{The Generation Loop}\label{ssec:gen}
 The forward pass turns one outline item into an accepted section. A planner expands the item into a structured intent giving its goal, scope boundary, obligations to advance, and target length, and two-level embedding retrieval grounds it at the global and section levels. The top-scoring active DSL commitments then enter the prompt as hard constraints, and the writer drafts from that intent, the retrieved references, and those commitments, with inline citation markers.
@@ -388,10 +388,10 @@ Attribution (MRCA) $\rightarrow$ local rewrite & \pending & \pending & \pending 
 \end{table*}
 
 \subsection{Attribution Fidelity}\label{ssec:attribution}
-Downstream scores cannot reveal what MRCA actually does when it attributes, so we designed a poisoning experiment. We sample $100$ surveys at random from completed MetaBench runs. GLM-5.1 writes $530$ candidate faults and an expert keeps the $516$ whose source is unambiguous. We plant each at a random position, let \textsc{MetaWriter} generate onward, and check whether MRCA names the section we poisoned.
+Downstream scores cannot reveal what MRCA actually does when it attributes, so we designed a poisoning experiment. We sample $100$ surveys at random from completed MetaBench runs. GLM-5.1 writes $530$ candidate faults based on error types observed in the real generation process, and an expert keeps the $516$ with a well-defined poisoned node. These faults cover all node types in the graph. We plant each at a random position, let \textsc{MetaWriter} generate onward, and check whether MRCA names the node we poisoned.
 
 \paragraph{Localization.}
-Acc@1 counts how often the top-ranked node lies in the section we poisoned. Acc@3 relaxes that to the top three, and MRR averages the reciprocal of the true source's rank, measuring how close it sits to the top. MRCA also returns the set of sections it would regenerate, and Scope-R counts how often that set contains the poisoned one, so the fault is still removed when the top-ranked node is wrong. Calls counts model invocations per case. Reading the same closure, MRCA leads the judge on every metric without a single model call.
+Acc@1 counts how often the top-ranked node is the node we poisoned. Acc@3 relaxes that to the top three, and MRR averages the reciprocal of the true source's rank, measuring how close it sits to the top. MRCA also returns the set of sections it would regenerate, and Scope-R counts how often that set contains the poisoned one, so the fault is still removed when the top-ranked node is wrong. Calls counts model invocations per case. Reading the same closure, MRCA leads the judge on every metric without a single model call.
 
 \setcounter{table}{6}
 \begin{table}[t]
@@ -545,7 +545,13 @@ LiRA~\citep{go2026lira}                  & 2026 & \cmark & \cmark & \xmark & \cm
 Table~\ref{tab:capabilities} contrasts MetaWriter with prior survey-writing systems across the capabilities a governable process requires, extending the summary in Section~\ref{sec:relwork}, where \cmark marks a supported capability and \xmark an unsupported one.
 
 \section{DTG and DSL Schemas}\label{app:state}
-This appendix gives the DTG and DSL schemas and the salience terms referenced in the framework. Table~\ref{tab:dtg-schema} lists the DTG node and edge types with their propagation weights, and Table~\ref{tab:dsl-schema} the DSL commitment types and their injection policy.
+This appendix gives the DTG and DSL schemas, how their nodes and entries are built, and the salience terms referenced in the framework. Table~\ref{tab:dtg-schema} lists the DTG node and edge types with their propagation weights, and Table~\ref{tab:dsl-schema} the DSL commitment types and their injection policy.
+
+\paragraph{How DTG nodes are built.}
+Outline and plan nodes come from the planner. The intent node records what the section is expected to achieve. The decision node records the writer's thinking before it produces any text, and why it writes the section that way. The content node records the section text. These three are fields of the structured output the LLM returns while planning and writing the section, not reconstructions made afterward. The diagnosis node is the verifier's report, and a repair node is written whenever a correction runs.
+
+\paragraph{How DSL entries are built.}
+Commitments are not extracted by rules. After a section is accepted, a model reads it and returns the commitments it carries as typed objects under a fixed schema, and the same model decides the supports, conflicts, and resolves relations between the new entries and the existing ones. These are the only model calls in the state layer, and they build the state that attribution later reads. Attribution itself makes no model call, so the judge-free claim covers the diagnosis and repair decision rather than the whole pipeline. We do not verify the extraction against a reference, which the limitations state.
 
 \setcounter{table}{10}
 \begin{table}[t]
@@ -808,14 +814,13 @@ Both judges run at temperature $0$ behind a fixed JSON schema and use a model he
 
 \section{Human Review Metrics}\label{app:human-metrics}
 Write $D$ for the surveys a reviewer $r$ reads and $E_d=F_d\sqcup H_d$ for the error catalog of survey $d$, where $F_d$ holds the errors the process report surfaces and $H_d$ those it does not. Let $R_{r,d}$ be the items $r$ submits on $d$. A blind adjudicator rules each submitted item \textsc{matched}, \textsc{valid-unlisted}, or \textsc{false}, and $M_{r,d}$ collects the catalog errors its \textsc{matched} items identify. An error found twice by the same reviewer on the same survey counts once.
-\[
-\mathrm{Rec_{all}}(r)=\frac{\sum_{d}|M_{r,d}|}{\sum_{d}|E_d|},\qquad
-\mathrm{Rec_{held}}(r)=\frac{\sum_{d}|M_{r,d}\cap H_d|}{\sum_{d}|H_d|},
-\]
-\[
-\mathrm{FA}(r)=\frac{\sum_{d}|\{c\in R_{r,d}:\mathrm{verdict}(c)=\textsc{false}\}|}{\sum_{d}|R_{r,d}|},\qquad
-\mathrm{Time}(r)=\frac{1}{|D|}\sum_{d}\Delta_d,
-\]
+\begin{gather*}
+\mathrm{Rec_{all}}(r)=\frac{\sum_{d}|M_{r,d}|}{\sum_{d}|E_d|}
+\quad
+\mathrm{Rec_{held}}(r)=\frac{\sum_{d}|M_{r,d}\cap H_d|}{\sum_{d}|H_d|},\\
+\mathrm{FA}(r)=\frac{\sum_{d}\sum_{c\in R_{r,d}}\mathbf{1}\!\left[\mathrm{verdict}(c)=\textsc{false}\right]}{\sum_{d}|R_{r,d}|},\\
+\mathrm{Time}(r)=\frac{1}{|D|}\sum_{d}\Delta_d.
+\end{gather*}
 where $\Delta_d$ is elapsed time on $d$ net of pauses. The FA denominator is what the reviewer submitted rather than the catalog, so a \textsc{valid-unlisted} item stays in the denominator and enters no numerator. Both groups are scored against the same $F_d$ and $H_d$ partition, which carries no operational meaning for the group without the report but is the only basis on which the two are comparable.
 
 Each quantity is computed per reviewer and then averaged over the ten members of a group, so each group contributes ten values rather than one pooled ratio. We compare the groups with a two-sided Mann-Whitney U test, report Cliff's $\delta$ as the effect size, and apply a Holm-Bonferroni correction across the four quantities.
