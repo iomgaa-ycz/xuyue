@@ -176,14 +176,13 @@ Score & Dimension & LLM judge & Signal source & Scoring rule \\
 Article entity recall  & Content   & \xmark & task entity set               & recalled entities \\
 Coverage score         & Content   & \cmark & proxy questions               & normalized $1$--$5$ coverage rubric \\
 Length adherence       & Structure & \xmark & task word budget              & $\min(W/B,\,B/W)$ \\
-Heading soft recall    & Structure & \xmark & six-section outline           & soft-cardinality heading recall \\
 Citation count/density & Citation  & \xmark & human-review density prior    & banded citations per $1$k words \\
 Section distribution   & Citation  & \xmark & six-slot citation prior       & weighted citation-share penalty \\
 Source balance         & Citation  & \xmark & human-review source-use prior & penalty on max source share \\
 Citation quality F1    & Citation  & \cmark & citation manifest $+$ judge   & support precision/recall with recall scaling \\
 \bottomrule
 \end{tabular*}
-\caption{The eight MetaBench scoring signals by dimension.}
+\caption{The seven MetaBench scoring signals by dimension.}
 \label{tab:metabench-metrics}
 \end{table*}
 
@@ -256,26 +255,27 @@ Alongside the survey, MetaWriter emits a process report with two functions. For 
 We build MetaBench to measure two things that general benchmarks leave hard to see, how precise a system is and whether it cites correctly \citep{wang2024autosurvey, yan2025surveyforge, go2026lira}. Medical writing tolerates little vagueness, so imprecise synthesis and loose causal language surface as measurable drops rather than passing unnoticed. And where prior benchmarks score citations mostly by presence, MetaBench also checks whether each citation is correct and well placed across sections. A retrieval corpus of $2{,}017$ primary clinical papers from PubMed Central grounds generation, and a separate corpus of $300$ expert-written reviews calibrates every threshold, so standards come from how experts write rather than a hand-set rule. We build $50$ tasks by working backward from $50$ excellent medical reviews to writing tasks, each source review held out of the corpus as its gold standard, so the system grounds on primary literature rather than reconstructing an existing review.
 
 \paragraph{Metrics.}
-Table~\ref{tab:metabench-metrics} defines the eight signals. Entity recall, length adherence, heading soft recall, and the citation quality F1 follow the metric design of LiRA~\citep{go2026lira}. Let $y$ be the generated body without the reference list, and clip every score to $[0,1]$.
+Table~\ref{tab:metabench-metrics} defines the seven signals. Entity recall, length adherence, and the citation quality F1 follow the metric design of LiRA~\citep{go2026lira}. Let $y$ be the generated body without the reference list, and clip every score to $[0,1]$.
 
-The two \emph{content} metrics are entity recall over the task entity set $E_t$ and coverage from a judge's $1$--$5$ rubric on the proxy questions $Q$,
+The two \emph{content} metrics are article entity recall (AER) over the task entity set $E_t$ and coverage score (CS) from a judge's $1$--$5$ rubric on the proxy questions $Q$,
 \[
 \mathrm{AER}=\frac{|E_t\cap y|}{|E_t|},\qquad
 \mathrm{CS}=\frac{1}{|Q|}\sum_{q\in Q}\frac{r_q-1}{4}.
 \]
-The two \emph{structure} metrics compare body length $W$ to the budget $B$ and match the gold headings $G$ to the generated headings $P$ under a soft cardinality,
+The \emph{structure} metric is length adherence (LA), which compares body length $W$ to the budget $B$,
 \[
-\mathrm{LA}=\min(W/B,\,B/W),\qquad
-\mathrm{HSR}=\frac{\mathrm{card}(G\cap P)}{\mathrm{card}(G)}.
+\mathrm{LA}=\min(W/B,\,B/W).
 \]
-The four \emph{citation} metrics score density, per-section share, single-source concentration, and citation quality,
+The four \emph{citation} metrics are citation count/density (CD), section distribution (SD), source balance (SB), and citation quality F1 (CQ),
 \[
-d=1000\,C/W,\qquad m=\max_j C_j/C,
+\mathrm{CD}=\phi_{\mathrm{dens}}(1000\,C/W),\qquad
+\mathrm{SD}=1-\sum_s p_s\,\ell_s(q_s),
 \]
 \[
-\mathrm{SD}=1-\sum_s p_s\,\ell_s(q_s),\qquad \mathrm{F1}=\frac{2PR}{P+R},
+\mathrm{SB}=\phi_{\mathrm{bal}}(\max_j C_j/C),\qquad
+\mathrm{CQ}=\frac{2PR}{P+R},
 \]
-where $d$ is scored against an expert band, $q_s$ is the citation share of section $s$, and F1's precision $P$ and recall $R$ come from a judge deciding, per citation, whether it is necessary and whether it supports its claim. Only CS and F1 use the judge; the other six are deterministic (Appendix~\ref{app:metrics},~\ref{app:validity}).
+where $\phi_{\mathrm{dens}}$ maps citation density to a score against an expert band, $q_s$ is the citation share of section $s$, $\phi_{\mathrm{bal}}$ maps the top single-source share to a score against expert thresholds, and CQ's precision $P$ and recall $R$ come from a judge deciding, per citation, whether it is necessary and whether it supports its claim. Only CS and CQ use the judge; the other five are deterministic (Appendix~\ref{app:metrics},~\ref{app:validity}).
 
 \section{Experiments}\label{sec:exp}
 
@@ -344,15 +344,15 @@ SciSage                 & $2.84$ & $3.06$ & $3.04$ & $2.59$ & $3.00$ & $2.63$ & 
 \begin{table*}[t]
 \centering\small
 \setlength{\tabcolsep}{4pt}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l c cc cc cccc}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l c cc c cccc}
 \toprule
- & & \multicolumn{2}{c}{Content} & \multicolumn{2}{c}{Structure} & \multicolumn{4}{c}{Citation} \\
-\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-10}
-System & Ov$\uparrow$ & ER$\uparrow$ & Cov$^{\dagger}\uparrow$ & LA$\uparrow$ & HR$\uparrow$ & CD$\uparrow$ & SD$\uparrow$ & SB$\uparrow$ & CQ$^{\dagger}\uparrow$ \\
+ & & \multicolumn{2}{c}{Content} & Structure & \multicolumn{4}{c}{Citation} \\
+\cmidrule(lr){3-4}\cmidrule(lr){6-9}
+System & Ov$\uparrow$ & ER$\uparrow$ & Cov$^{\dagger}\uparrow$ & LA$\uparrow$ & CD$\uparrow$ & SD$\uparrow$ & SB$\uparrow$ & CQ$^{\dagger}\uparrow$ \\
 \midrule
-AutoSurvey                 & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
-SurveyForge                & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
-\textbf{MetaWriter (ours)} & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+AutoSurvey                 & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+SurveyForge                & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+\textbf{MetaWriter (ours)} & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
 \bottomrule
 \end{tabular*}
 \caption{Main comparison on MetaBench, averaged over three backbones.}
@@ -369,18 +369,18 @@ MetaBench (Sec.~\ref{sec:metabench}) adds $50$ tasks over its $2{,}017$-paper me
 \begin{table*}[t]
 \centering\small
 \setlength{\tabcolsep}{4pt}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l c cc cc cccc}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l c cc c cccc}
 \toprule
- & & \multicolumn{2}{c}{Content} & \multicolumn{2}{c}{Structure} & \multicolumn{4}{c}{Citation} \\
-\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-10}
-Ablation & Ov$\uparrow$ & ER$\uparrow$ & Cov$^{\dagger}\uparrow$ & LA$\uparrow$ & HR$\uparrow$ & CD$\uparrow$ & SD$\uparrow$ & SB$\uparrow$ & CQ$^{\dagger}\uparrow$ \\
+ & & \multicolumn{2}{c}{Content} & Structure & \multicolumn{4}{c}{Citation} \\
+\cmidrule(lr){3-4}\cmidrule(lr){6-9}
+Ablation & Ov$\uparrow$ & ER$\uparrow$ & Cov$^{\dagger}\uparrow$ & LA$\uparrow$ & CD$\uparrow$ & SD$\uparrow$ & SB$\uparrow$ & CQ$^{\dagger}\uparrow$ \\
 \midrule
-Repair loop $\rightarrow$ accept as generated & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
-Ledger (DSL) $\rightarrow$ empty state & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
-Verifier $\rightarrow$ LLM pass/fail & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
-Attribution (MRCA) $\rightarrow$ local rewrite & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+Repair loop $\rightarrow$ accept as generated & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+Ledger (DSL) $\rightarrow$ empty state & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+Verifier $\rightarrow$ LLM pass/fail & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+Attribution (MRCA) $\rightarrow$ local rewrite & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
 \midrule
-\textbf{MetaWriter (ours)} & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+\textbf{MetaWriter (ours)} & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
 \bottomrule
 \end{tabular*}
 \caption{Ablation on MetaBench, one component replaced per row.}
@@ -447,7 +447,7 @@ LLM judge & $0.375$ & $0.266$ & $0.370$ & $0.250$ & $0.275$ & $0.250$ & $0.167$ 
 \begin{table}[t]
 \centering\footnotesize
 \setlength{\tabcolsep}{5pt}
-\begin{tabular}{lcc}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lcc@{}}
 \toprule
 Responsibility score & Acc@1 & $\Delta$ \\
 \midrule
@@ -457,7 +457,7 @@ MRCA (full) & $0.684$ & --- \\
 \quad $-\,\rho$ & $0.637$ & $-0.047$ \\
 \quad $-\,\lambda$ & $0.445$ & $-0.239$ \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \caption{Component ablation of the responsibility score.}
 \label{tab:mrca-components}
 \end{table}
@@ -504,6 +504,7 @@ Future work can focus on methods that guide the system toward divergent thinking
 
 % References
 \bibliography{metawriter}
+
 
 \clearpage
 % Appendix is uploaded separately; start it on a fresh page and pack floats
@@ -556,7 +557,7 @@ Commitments are not extracted by rules. After a section is accepted, a model rea
 \setcounter{table}{10}
 \begin{table}[t]
 \centering\small
-\begin{tabular}{@{}lp{5.3cm}@{}}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lp{5.3cm}@{}}
 \multicolumn{2}{@{}l}{\textbf{(a) Node types}}\\
 \toprule
 Node & Records \\
@@ -569,10 +570,10 @@ Node & Records \\
 \textsc{diagnosis} & the section's verification outcome: passed checks and violations \\
 \textsc{repair}    & a correction action, derived from the node it fixes \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 
 \smallskip
-\begin{tabular}{@{}lcp{4.5cm}@{}}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lcp{4.5cm}@{}}
 \multicolumn{3}{@{}l}{\textbf{(b) Edge types}}\\
 \toprule
 Edge & $w_{uv}$ & From $\to$ to, and meaning \\
@@ -583,7 +584,7 @@ Edge & $w_{uv}$ & From $\to$ to, and meaning \\
 \textsc{references}   & $\cos$    & content$\to$content: semantic reference depth \\
 \textsc{guides}       & $0.60$    & intent$\to$content: indirect planning guidance \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \caption{The DTG schema.}
 \label{tab:dtg-schema}
 \end{table}
@@ -591,7 +592,7 @@ Edge & $w_{uv}$ & From $\to$ to, and meaning \\
 \setcounter{table}{11}
 \begin{table}[t]
 \centering\small
-\begin{tabular}{@{}lp{5.0cm}@{}}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lp{5.0cm}@{}}
 \toprule
 CommitmentType & Meaning and injection policy \\
 \midrule
@@ -601,7 +602,7 @@ CommitmentType & Meaning and injection policy \\
 \textsc{tentative-claim}    & a provisional claim; not injected as a hard constraint \\
 \textsc{discourse-policy}   & a global style or stance to maintain; always injected \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \caption{The DSL commitment types and their injection policy.}
 \label{tab:dsl-schema}
 \end{table}
@@ -609,30 +610,20 @@ CommitmentType & Meaning and injection policy \\
 \paragraph{Salience terms.}
 The salience of a ledger entry $e$ for a target section $s$ is $\mathrm{sal}(e,s)=t+r+a+u+m$, and every term is computed at run time. Let $\pi\in[0,1]$ be the relative position of $s$ in the outline. The time term $t$ is $1+2\pi$ for an open \textsc{unresolved-issue} and $\max(0.1,\,1-0.5\pi)$ otherwise, so open issues grow more urgent toward the end while other commitments decay. The reference term $r$ is $0.3$ when $e$ was cited in a recent section and $0$ otherwise. The failure term $a$ is $0.3$ when $e$ was linked to a past verification failure and $0$ otherwise. The urgency term $u$ applies to a \textsc{forward-commitment} with $k\le 2$ sections left, where it is $1-0.4k$, and is $0$ otherwise. The match term $m$ is the Jaccard overlap between the keywords of $e$ and those of $s$.
 
+\section{Experimental Environment}\label{app:env}
+Unless otherwise noted, we ran the experiments on Ubuntu 22.04 with four NVIDIA 4090 GPUs. For MetaBench retrieval, we built the vector store with the BGE-M3 embedding model.
+
 \section{Verifier Settings}\label{app:verifier}
 The coverage layer weights the three components of $\mathrm{TCAS}$ as $w_{\mathrm{TC}}=0.5$, $w_{\mathrm{CS}}=0.3$, and $w_{\mathrm{LA}}=0.2$. Topic coverage carries the largest weight because a section that misses its assigned topics fails at the level the correction loop can act on, whereas length is the most easily satisfied of the three and carries the least. A section is accepted when $\mathrm{TCAS}$ reaches the passing threshold and no blocking violation fired in the earlier layers.
 
 \section{MRCA Static Maps and Cost}\label{app:mrca}
-MRCA turns a verifier failure into a repair decision through two static lookups and a bounded computation, with no model call at any stage. Table~\ref{tab:mrca-cost} gives the per-stage cost and the node-type prior, and Table~\ref{tab:mrca-ref} collects the failure-typing map and the repair-decision map referenced in the framework.
+MRCA turns a verifier failure into a repair decision through two static lookups and a bounded computation, with no model call at any stage. Table~\ref{tab:mrca-cost} gives the node-type prior, and Table~\ref{tab:mrca-ref} collects the failure-typing map and the repair-decision map referenced in the framework.
 
 \setcounter{table}{12}
 \begin{table}[t]
 \centering\small
-\begin{tabular}{@{}lcc@{}}
-\multicolumn{3}{@{}l}{\textbf{(a) Cost.} Judge-free and linear.}\\
-\toprule
-Stage & Time & Model calls \\
-\midrule
-Failure typing (field read)      & $O(1)$ & $0$ \\
-Presence scoring $p_h,\alpha_F$  & $O(|\mathrm{GF}|\,|H|\,|\mathcal{W}|)$ & $0$ \\
-Reachability $\rho$ (reverse DP) & $O(|V|+|E|)$ & $0$ \\
-Decision $+$ contagion           & $O(t-k)$ & $0$ \\
-\bottomrule
-\end{tabular}
-
-\smallskip
-\begin{tabular}{@{}lcc@{}}
-\multicolumn{3}{@{}l}{\textbf{(b) Type prior $\lambda(v,\tau)$.} Path~A, Layer~4.}\\
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lcc@{}}
+\multicolumn{3}{@{}l}{\textbf{Type prior $\lambda(v,\tau)$.} Path~A, Layer~4.}\\
 \toprule
 Node type & \textsc{consistency} & \textsc{scope} \\
 \midrule
@@ -641,7 +632,7 @@ Node type & \textsc{consistency} & \textsc{scope} \\
 \textsc{dsl-claim}         & $1.3$ & $1.0$ \\
 \textsc{repair}            & $1.4$ & $0.9$ \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \caption{MRCA per-stage cost and node-type prior.}
 \label{tab:mrca-cost}
 \end{table}
@@ -649,7 +640,7 @@ Node type & \textsc{consistency} & \textsc{scope} \\
 \setcounter{table}{13}
 \begin{table*}[t]
 \centering\small
-\begin{tabular}{@{}lllp{5.6cm}@{}}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lllp{5.6cm}@{}}
 \multicolumn{4}{@{}l}{\textbf{(a) Failure typing.} The verifier stamps each failure when a check fires; MRCA infers nothing.}\\
 \toprule
 Fired check & $\tau$ & Failure object & Captured field \\
@@ -660,10 +651,10 @@ discourse policy violated               & \textsc{scope}       & \textsc{presenc
 unresolved issue closed incorrectly     & \textsc{consistency} & \textsc{presence} & chunks $\leftarrow$ NLI window \\
 required step for an open issue missing & \textsc{content-gap} & \textsc{absence}  & obligation $\leftarrow$ the DSL entry \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 
 \smallskip
-\begin{tabular}{@{}lp{9.2cm}@{}}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}cp{10.1cm}@{}}
 \multicolumn{2}{@{}l}{\textbf{(b) Repair decision.} Both attribution paths converge on one of three actions.}\\
 \toprule
 Decision & Trigger $\rightarrow$ action \\
@@ -672,7 +663,7 @@ Decision & Trigger $\rightarrow$ action \\
 \textsc{hist-isolated}   & fault in an earlier section, not propagated $\rightarrow$ fix that section, re-run the current one \\
 \textsc{hist-contagious} & fault has spread through intervening sections $\rightarrow$ roll back and regenerate from the responsible section \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 
 \caption{The MRCA static maps.}
 \label{tab:mrca-ref}
@@ -705,26 +696,26 @@ The fault is \textsc{historical-contagious} when $C(r)\ge\theta_C$ or $N\ge m$, 
 \begin{table*}[t]
 \centering\small
 \setlength{\tabcolsep}{4pt}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}ll c cc cc cccc}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}ll c cc c cccc}
 \toprule
- & & & \multicolumn{2}{c}{Content} & \multicolumn{2}{c}{Structure} & \multicolumn{4}{c}{Citation} \\
-\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-11}
-Backbone & System & Ov$\uparrow$ & ER$\uparrow$ & Cov$^{\dagger}\uparrow$ & LA$\uparrow$ & HR$\uparrow$ & CD$\uparrow$ & SD$\uparrow$ & SB$\uparrow$ & CQ$^{\dagger}\uparrow$ \\
+ & & & \multicolumn{2}{c}{Content} & Structure & \multicolumn{4}{c}{Citation} \\
+\cmidrule(lr){4-5}\cmidrule(lr){7-10}
+Backbone & System & Ov$\uparrow$ & ER$\uparrow$ & Cov$^{\dagger}\uparrow$ & LA$\uparrow$ & CD$\uparrow$ & SD$\uparrow$ & SB$\uparrow$ & CQ$^{\dagger}\uparrow$ \\
 \midrule
 \multirow{3}{*}{GLM-5.1}
- & AutoSurvey   & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
- & SurveyForge  & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
- & \textbf{MetaWriter (ours)} & $\mathbf{0.8133}$ & $0.7006$ & $0.8667$ & $0.8315$ & $1.0000$ & $0.5591$ & $0.8188$ & $0.9737$ & $0.7561$ \\
+ & AutoSurvey   & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+ & SurveyForge  & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+ & \textbf{MetaWriter (ours)} & $\mathbf{0.7866}$ & $0.7006$ & $0.8667$ & $0.8315$ & $0.5591$ & $0.8188$ & $0.9737$ & $0.7561$ \\
 \midrule
 \multirow{3}{*}{DeepSeek-V4-Flash}
- & AutoSurvey   & $0.7007$ & $0.5724$ & $0.8770$ & $0.3790$ & $0.8784$ & $0.6288$ & $0.7427$ & $0.9704$ & $0.5571$ \\
- & SurveyForge  & $0.5586$ & $0.5135$ & $0.8733$ & $0.8538$ & $0.8751$ & $0.0107$ & $0.4133$ & $0.9158$ & $0.0135$ \\
- & \textbf{MetaWriter (ours)}              & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+ & AutoSurvey   & $0.6753$ & $0.5724$ & $0.8770$ & $0.3790$ & $0.6288$ & $0.7427$ & $0.9704$ & $0.5571$ \\
+ & SurveyForge  & $0.5134$ & $0.5135$ & $0.8733$ & $0.8538$ & $0.0107$ & $0.4133$ & $0.9158$ & $0.0135$ \\
+ & \textbf{MetaWriter (ours)}              & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
 \midrule
 \multirow{3}{*}{GPT-5.4}
- & AutoSurvey   & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
- & SurveyForge  & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
- & \textbf{MetaWriter (ours)}              & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+ & AutoSurvey   & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+ & SurveyForge  & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+ & \textbf{MetaWriter (ours)}              & $\mathbf{0.8004}$ & $0.6700$ & $0.8400$ & $0.6161$ & $0.9956$ & $0.8030$ & $0.9573$ & $0.7210$ \\
 \bottomrule
 \end{tabular*}
 \caption{Per-backbone main comparison on MetaBench.}
@@ -766,10 +757,10 @@ Block [0] is the review budget. It ranks the open issues by content risk times u
 The report is what makes the targeted review in Table~\ref{tab:human} possible. Every entry is derived from the attribution graph and the recorded generation-time confidence, so no entry is produced by asking a model to review the finished text.
 
 \section{Per-Backbone Main Comparison}\label{app:main-full}
-Table~\ref{tab:main-full} reports the full per-backbone breakdown behind the averaged comparison of Table~\ref{tab:main}. Each block fixes one backbone, GLM-5.1, DeepSeek-V4-Flash, or GPT-5.4, and lists the three systems on the same nine metrics, so a system's standing is read within a block rather than through the average. We keep the breakdown here because the body needs only the averaged ranking, while this per-backbone view is what shows the ranking is not an artifact of averaging. \textsc{MetaWriter} keeps its lead on every backbone and on both the deterministic and the judged metrics, which is the evidence that its gains are backbone-agnostic rather than tied to a single model family. Reading down a metric column within a block also exposes where each system is strong or weak on a given backbone, information the average hides.
+Table~\ref{tab:main-full} reports the full per-backbone breakdown behind the averaged comparison of Table~\ref{tab:main}. Each block fixes one backbone, GLM-5.1, DeepSeek-V4-Flash, or GPT-5.4, and lists the three systems on the same seven reported metrics, so a system's standing is read within a block rather than through the average. We keep the breakdown here because the body needs only the averaged ranking, while this per-backbone view is what shows the ranking is not an artifact of averaging. \textsc{MetaWriter} keeps its lead on every backbone and on both the deterministic and the judged metrics, which is the evidence that its gains are backbone-agnostic rather than tied to a single model family. Reading down a metric column within a block also exposes where each system is strong or weak on a given backbone, information the average hides.
 
 \section{MetaBench Metric Details}\label{app:metrics}
-All eight signals clip to $[0,1]$, and body words and body citations both exclude the reference list. Table~\ref{tab:metabench-metrics} names them by dimension; here we give each scoring rule and the two judge rubrics.
+All seven signals clip to $[0,1]$, and body words and body citations both exclude the reference list. Table~\ref{tab:metabench-metrics} names them by dimension; here we give each scoring rule and the two judge rubrics.
 
 \paragraph{Content.}
 \emph{Article entity recall} checks whether the draft $y$ keeps the biomedical concepts that make the task distinct, over the task entity set $E_t$ drawn from the source review's topics and article metadata,
@@ -785,10 +776,6 @@ All eight signals clip to $[0,1]$, and body words and body citations both exclud
 \emph{Length adherence} scores a body of $W$ words against the requested budget $B$ rather than the source length, with full credit at target and a symmetric penalty for being too short or too long,
 \[
 \mathrm{LA}=\min\!\big(W/B,\ B/W\big).
-\]
-\emph{Heading soft recall} compares the generated headings $P$ with the gold outline $G$ under a soft cardinality $\mathrm{card}(\cdot)$ from pairwise heading similarity, where $\mathrm{card}(G\cap P)=\mathrm{card}(G)+\mathrm{card}(P)-\mathrm{card}(G\cup P)$,
-\[
-\mathrm{HR}=\frac{\mathrm{card}(G\cap P)}{\mathrm{card}(G)}.
 \]
 
 \paragraph{Citation.}
@@ -810,7 +797,7 @@ d=1000\,C/W.
 \]
 
 \paragraph{Judge protocol and NA handling.}
-Both judges run at temperature $0$ behind a fixed JSON schema and use a model held apart from every generation backbone, and their raw returns are logged in the per-run diagnostics separately from the deterministic signals. Every signal is scored on every task. When a signal's input is undefined because the system failed to produce it, the signal scores $0$ rather than being dropped, so a draft with no citation manifest scores $0$ on citation quality F1 and a draft with too few body citations scores $0$ on section distribution. Withholding an output is a capability failure and is priced as one, which leaves no way to raise a score by producing less. A task's overall score Ov is the unweighted mean of the eight signals.
+Both judges run at temperature $0$ behind a fixed JSON schema and use a model held apart from every generation backbone, and their raw returns are logged in the per-run diagnostics separately from the deterministic signals. Every signal is scored on every task. When a signal's input is undefined because the system failed to produce it, the signal scores $0$ rather than being dropped, so a draft with no citation manifest scores $0$ on citation quality F1 and a draft with too few body citations scores $0$ on section distribution. Withholding an output is a capability failure and is priced as one, which leaves no way to raise a score by producing less. A task's overall score Ov is the unweighted mean of the seven signals.
 
 \section{Human Review Metrics}\label{app:human-metrics}
 Write $D$ for the surveys a reviewer $r$ reads and $E_d=F_d\sqcup H_d$ for the error catalog of survey $d$, where $F_d$ holds the errors the process report surfaces and $H_d$ those it does not. Let $R_{r,d}$ be the items $r$ submits on $d$. A blind adjudicator rules each submitted item \textsc{matched}, \textsc{valid-unlisted}, or \textsc{false}, and $M_{r,d}$ collects the catalog errors its \textsc{matched} items identify. An error found twice by the same reviewer on the same survey counts once.

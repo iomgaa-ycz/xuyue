@@ -2,37 +2,43 @@
 % ⚠️ 所有条目的 eprint 编号 / 出版 venue / 页码在投稿前需逐条核对（标 VERIFY 处尤其）。
 % 不臆造：拿不准准确元数据的对比系统（LiRA / SurveyForge / PaperOrchestra）以 TODO 占位，待补真实出处。
 
-@inproceedings{madaan2023selfrefine,
-  author    = {Madaan, Aman and Tandon, Niket and Gupta, Prakhar and others},
+@article{madaan2023selfrefine,
+  author    = {Madaan, Aman and Tandon, Niket and Gupta, Prakhar and Hallinan, Skyler and Gao, Luyu and Wiegreffe, Sarah and Alon, Uri and Dziri, Nouha and Prabhumoye, Shrimai and Yang, Yiming and Gupta, Shashank and Majumder, Bodhisattwa Prasad and Hermann, Katherine and Welleck, Sean and Yazdanbakhsh, Amir and Clark, Peter},
   title     = {Self-Refine: Iterative Refinement with Self-Feedback},
-  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  journal   = {Advances in Neural Information Processing Systems},
+  volume    = {36},
+  pages     = {46534--46594},
   year      = {2023},
-  note      = {VERIFY authors/pages}
+  url       = {https://proceedings.neurips.cc/paper_files/paper/2023/hash/91edff07232fb1b55a505a9e9f6c0ff3-Abstract-Conference.html}
 }
 
-@inproceedings{shinn2023reflexion,
-  author    = {Shinn, Noah and Cassano, Federico and Gopinath, Ashwin and others},
+@article{shinn2023reflexion,
+  author    = {Shinn, Noah and Cassano, Federico and Gopinath, Ashwin and Narasimhan, Karthik and Yao, Shunyu},
   title     = {Reflexion: Language Agents with Verbal Reinforcement Learning},
-  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  journal   = {Advances in Neural Information Processing Systems},
+  volume    = {36},
+  pages     = {8634--8652},
   year      = {2023},
-  note      = {VERIFY authors/pages}
+  url       = {https://proceedings.neurips.cc/paper_files/paper/2023/hash/1b44b878bb782e6954cd888628510e90-Abstract-Conference.html}
 }
 
-@inproceedings{wang2024autosurvey,
+@article{wang2024autosurvey,
   author    = {Wang, Yidong and Guo, Qi and Yao, Wenjin and Zhang, Hongbo and Zhang, Xin and Wu, Zhen and Zhang, Meishan and Dai, Xinyu and Zhang, Min and Wen, Qingsong and Ye, Wei and Zhang, Shikun and Zhang, Yue},
   title     = {{AutoSurvey}: Large Language Models Can Automatically Write Surveys},
-  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  journal   = {Advances in Neural Information Processing Systems},
+  volume    = {37},
+  pages     = {115119--115145},
   year      = {2024},
-  note      = {arXiv:2406.10252}
+  doi       = {10.52202/079017-3655},
+  url       = {https://proceedings.neurips.cc/paper_files/paper/2024/hash/d07a9fc7da2e2ec0574c38d5f504d105-Abstract-Conference.html}
 }
 
-@misc{bai2024longwriter,
-  author       = {Bai, Yushi and others},
+@inproceedings{bai2024longwriter,
+  author       = {Bai, Yushi and Zhang, Jiajie and Lv, Xin and Zheng, Linzhi and Zhu, Siqi and Hou, Lei and Dong, Yuxiao and Tang, Jie and Li, Juanzi},
   title        = {{LongWriter}: Unleashing 10,000+ Word Generation from Long Context {LLMs}},
-  year         = {2024},
-  eprint       = {2408.07055},
-  archivePrefix= {arXiv},
-  note         = {VERIFY authors}
+  booktitle    = {The Thirteenth International Conference on Learning Representations},
+  year         = {2025},
+  url          = {https://openreview.net/forum?id=kQ5s9Yh0WI}
 }
 
 % ── Introduction 叙事新增引用（2026-05-29 核实 arXiv 元数据）──────────────
@@ -119,26 +125,38 @@
 
 % ── 自动综述 / 多文档生成对比系统（2026-05-31 核实出处）──────────────
 @inproceedings{yan2025surveyforge,
-  author    = {Yan, Xiangchao and Feng, Shiyang and Yuan, Jiakang and Xia, Renqiu and Wang, Bin and Zhang, Bo and Bai, Lei},
-  title     = {{SurveyForge}: On the Outline Heuristics, Memory-Driven Generation, and Multi-dimensional Evaluation for Automated Survey Writing},
-  booktitle = {Proceedings of the Annual Meeting of the Association for Computational Linguistics (ACL)},
+  author    = {Yan, Xiangchao and Feng, Shiyang and Yuan, Jiakang and Xia, Renqiu and Wang, Bin and Bai, Lei and Zhang, Bo},
+  title     = {{SURVEYFORGE}: On the Outline Heuristics, Memory-Driven Generation, and Multi-dimensional Evaluation for Automated Survey Writing},
+  booktitle = {Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)},
   year      = {2025},
-  note      = {arXiv:2503.04629; VERIFY pages}
+  address   = {Vienna, Austria},
+  publisher = {Association for Computational Linguistics},
+  pages     = {12444--12465},
+  doi       = {10.18653/v1/2025.acl-long.609},
+  url       = {https://aclanthology.org/2025.acl-long.609/}
 }
 
-@article{guo2026surveylens,
-  author    = {Guo, Beichen and Wen, Zhiyuan and Gu, Jia and Shi, Haochen and Wang, Jian and Wang, Senzhang and Li, Haoyang and Yang, Ruosong and Liu, Shuaiqi},
-  title     = {{SurveyLens}: A Discipline-Aware Benchmark for Automatic Survey Generation},
-  journal   = {arXiv preprint arXiv:2602.11238},
+@misc{guo2026surveylens,
+  author       = {Guo, Beichen and Wen, Zhiyuan and Gu, Jia and Wang, Senzhang and Shi, Haochen and Yang, Ruosong and Liu, Shuaiqi},
+  title        = {{SurveyLens}: A Research Discipline-Aware Benchmark for Automatic Survey Generation},
   year      = {2026}
+  ,
+  eprint       = {2602.11238},
+  archivePrefix= {arXiv},
+  primaryClass = {cs.CL},
+  url          = {https://arxiv.org/abs/2602.11238}
 }
 
-@inproceedings{go2026lira,
+@article{go2026lira,
   author    = {Go, Gregory Hok Tjoan and Ly, Khang and S{\o}gaard, Anders and Tabatabaei, Seyed Amin and de~Rijke, Maarten and Chen, Xinyi},
   title     = {{LiRA}: A Multi-Agent Framework for Reliable and Readable Literature Review Generation},
-  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence (AAAI)},
+  journal   = {Proceedings of the AAAI Conference on Artificial Intelligence},
+  volume    = {40},
+  number    = {47},
+  pages     = {40456--40464},
   year      = {2026},
-  note      = {arXiv:2510.05138; DOI 10.1609/aaai.v40i47.41489},
+  doi       = {10.1609/aaai.v40i47.41489},
+  url       = {https://ojs.aaai.org/index.php/AAAI/article/view/41489}
 }
 
 @misc{song2026paperorchestra,
@@ -162,92 +180,124 @@
 
 % ==== Related Work: survey generation ====
 @inproceedings{shao2024storm,
-  author    = {Shao, Yijia and Jiang, Yucheng and Kanell, Theodore A. and Xu, Peter and Khattab, Omar and Lam, Monica S.},
+  author    = {Shao, Yijia and Jiang, Yucheng and Kanell, Theodore and Xu, Peter and Khattab, Omar and Lam, Monica},
   title     = {Assisting in Writing {W}ikipedia-like Articles From Scratch with Large Language Models},
-  booktitle = {Proceedings of the North American Chapter of the Association for Computational Linguistics (NAACL)},
+  booktitle = {Proceedings of the 2024 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (Volume 1: Long Papers)},
   year      = {2024},
-  note      = {arXiv:2402.14207}
+  address   = {Mexico City, Mexico},
+  publisher = {Association for Computational Linguistics},
+  pages     = {6252--6278},
+  doi       = {10.18653/v1/2024.naacl-long.347},
+  url       = {https://aclanthology.org/2024.naacl-long.347/}
 }
 
 @inproceedings{chen2025surveygeni,
-  author    = {Chen, J. and Yang, Z. and Belloum, A. and Grosso, P. and Papagianni, C.},
+  author    = {Chen, Jing and Yang, Zhiheng and Shen, Yixian and Liu, Jie and Belloum, Adam and Grosso, Paola and Papagianni, Chrysa},
   title     = {{SurveyGen-I}: Consistent Scientific Survey Generation with Evolving Plans and Memory-Guided Writing},
-  booktitle = {Proceedings of the International Joint Conference on Natural Language Processing (IJCNLP-AACL)},
+  booktitle = {Proceedings of the 14th International Joint Conference on Natural Language Processing and the 4th Conference of the Asia-Pacific Chapter of the Association for Computational Linguistics (Volume 1: Long Papers)},
   year      = {2025},
-  note      = {arXiv:2508.14317}
+  address   = {Mumbai, India},
+  publisher = {Association for Computational Linguistics},
+  pages     = {3687--3714},
+  url       = {https://aclanthology.org/2025.ijcnlp-long.193/}
 }
 
 @misc{liang2025surveyx,
-  author       = {Liang, Xun and others},
+  author       = {Liang, Xun and Yang, Jiawei and Wang, Yezhaohui and Tang, Chen and Zheng, Zifan and Song, Shichao and Lin, Zehao and Yang, Yebin and Niu, Simin and Wang, Hanyu and Tang, Bo and Xiong, Feiyu and Mao, Keming and Li, Zhiyu},
   title        = {{SurveyX}: Academic Survey Automation via Large Language Models},
   year         = {2025},
   eprint       = {2502.14776},
-  archivePrefix= {arXiv}
+  archivePrefix= {arXiv},
+  primaryClass = {cs.CL},
+  url          = {https://arxiv.org/abs/2502.14776}
 }
 
 @misc{autosurvey2,
-  author       = {Wu, Siyi and Liang, Chiaxin and Bi, Ziqian and Zhao, Leyi and Wang, Tianyang and Song, Junhao and Zhang, Yichao and Chen, Keyu and Peng, Benji and Song, Xinyuan},
+  author       = {Wu, Siyi and Liang, Chiaxin and Bi, Ziqian and Zhao, Leyi and Wang, Tianyang and Song, Junhao and Zhang, Yichao and Chen, Keyu and Song, Xinyuan},
   title        = {{AutoSurvey2}: Empowering Researchers with Next Level Automated Literature Surveys},
   year         = {2025},
   eprint       = {2510.26012},
-  archivePrefix= {arXiv}
+  archivePrefix= {arXiv},
+  primaryClass = {cs.CL},
+  url          = {https://arxiv.org/abs/2510.26012}
 }
 
 @misc{nguyen2025surveyg,
-  author       = {Nguyen, Minh-Anh and others},
+  author       = {Nguyen, Minh-Anh and Nguyen, Minh-Duc and Nguyen Thi Ha Lan and Kieu, Hai Dang and Dong, Nguyen Tien and Le, Duy Dung},
   title        = {{SurveyG}: A Multi-Agent {LLM} Framework with Hierarchical Citation Graph for Automated Survey Generation},
   year         = {2025},
   eprint       = {2510.07733},
-  archivePrefix= {arXiv}
+  archivePrefix= {arXiv},
+  primaryClass = {cs.AI},
+  url          = {https://arxiv.org/abs/2510.07733}
 }
 
 @misc{hu2024hireview,
-  author       = {Hu, Yuntong and Ling, Chen and others},
+  author       = {Hu, Yuntong and Li, Zhuofeng and Zhang, Zheng and Ling, Chen and Kanjiani, Raasikh and Zhao, Boxin and Zhao, Liang},
   title        = {{HiReview}: Hierarchical Taxonomy-Driven Automatic Literature Review Generation},
   year         = {2024},
   eprint       = {2410.03761},
-  archivePrefix= {arXiv}
+  archivePrefix= {arXiv},
+  primaryClass = {cs.CL},
+  url          = {https://arxiv.org/abs/2410.03761}
 }
 
 % ==== Related Work: long-form generation and consistency ====
 @misc{zhou2023recurrentgpt,
-  author       = {Zhou, Wangchunshu and others},
+  author       = {Zhou, Wangchunshu and Jiang, Yuchen Eleanor and Cui, Peng and Wang, Tiannan and Xiao, Zhenxin and Hou, Yifan and Cotterell, Ryan and Sachan, Mrinmaya},
   title        = {{RecurrentGPT}: Interactive Generation of (Arbitrarily) Long Text},
   year         = {2023},
   eprint       = {2305.13304},
-  archivePrefix= {arXiv}
+  archivePrefix= {arXiv},
+  primaryClass = {cs.CL},
+  url          = {https://arxiv.org/abs/2305.13304}
 }
 
-@misc{dome2024,
+@inproceedings{dome2024,
   author       = {Wang, Qianyue and Hu, Jinwu and Li, Zhengping and Wang, Yufeng and Li, Daiyuan and Hu, Yu and Tan, Mingkui},
   title        = {Generating Long-form Story Using Dynamic Hierarchical Outlining with Memory-Enhancement},
-  year         = {2024},
-  eprint       = {2412.13575},
-  archivePrefix= {arXiv}
+  booktitle    = {Proceedings of the 2025 Conference of the Nations of the Americas Chapter of the Association for Computational Linguistics: Human Language Technologies (Volume 1: Long Papers)},
+  year         = {2025},
+  address      = {Albuquerque, New Mexico},
+  publisher    = {Association for Computational Linguistics},
+  pages        = {1352--1391},
+  url          = {https://aclanthology.org/2025.naacl-long.63/}
 }
 
 @inproceedings{papalampidi2022entities,
   author    = {Papalampidi, Pinelopi and Cao, Kris and Kocisky, Tomas},
   title     = {Towards Coherent and Consistent Use of Entities in Narrative Generation},
-  booktitle = {Proceedings of the International Conference on Machine Learning (ICML)},
+  booktitle = {Proceedings of the 39th International Conference on Machine Learning},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {162},
+  publisher = {PMLR},
+  pages     = {17278--17294},
   year      = {2022},
-  note      = {arXiv:2202.01709}
+  url       = {https://proceedings.mlr.press/v162/papalampidi22a.html}
 }
 
 @inproceedings{pham2024suri,
   author    = {Pham, Chau Minh and Sun, Simeng and Iyyer, Mohit},
-  title     = {{Suri}: Multi-constraint Instruction Following for Long-form Text Generation},
-  booktitle = {Findings of the Association for Computational Linguistics: EMNLP},
+  title     = {{Suri}: Multi-constraint Instruction Following in Long-form Text Generation},
+  booktitle = {Findings of the Association for Computational Linguistics: EMNLP 2024},
   year      = {2024},
-  note      = {arXiv:2406.19371}
+  address   = {Miami, Florida, USA},
+  publisher = {Association for Computational Linguistics},
+  pages     = {1722--1753},
+  doi       = {10.18653/v1/2024.findings-emnlp.94},
+  url       = {https://aclanthology.org/2024.findings-emnlp.94/}
 }
 
 @inproceedings{tan2024proxyqa,
   author    = {Tan, Haochen and Guo, Zhijiang and Shi, Zhan and Xu, Lu and Liu, Zhili and Feng, Yunlong and Li, Xiaoguang and Wang, Yasheng and Shang, Lifeng and Liu, Qun and Kong, Lingpeng},
   title     = {{ProxyQA}: An Alternative Framework for Evaluating Long-Form Text Generation with Large Language Models},
-  booktitle = {Proceedings of the Annual Meeting of the Association for Computational Linguistics (ACL)},
+  booktitle = {Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)},
   year      = {2024},
-  note      = {arXiv:2401.15042}
+  address   = {Bangkok, Thailand},
+  publisher = {Association for Computational Linguistics},
+  pages     = {6806--6827},
+  doi       = {10.18653/v1/2024.acl-long.368},
+  url       = {https://aclanthology.org/2024.acl-long.368/}
 }
 
 @misc{wu2024longgenbench,
@@ -261,9 +311,13 @@
 @inproceedings{liu2024longgenbench,
   author    = {Liu, Xiang and Dong, Peijie and Hu, Xuming and Chu, Xiaowen},
   title     = {{LongGenBench}: Long-context Generation Benchmark},
-  booktitle = {Findings of the Association for Computational Linguistics: EMNLP},
+  booktitle = {Findings of the Association for Computational Linguistics: EMNLP 2024},
   year      = {2024},
-  note      = {arXiv:2410.04199}
+  address   = {Miami, Florida, USA},
+  publisher = {Association for Computational Linguistics},
+  pages     = {865--883},
+  doi       = {10.18653/v1/2024.findings-emnlp.48},
+  url       = {https://aclanthology.org/2024.findings-emnlp.48/}
 }
 
 % ==== Related Work: self-correction and attribution ====
@@ -301,11 +355,14 @@
   note      = {arXiv:2505.00212}
 }
 
-@misc{yu2025frame,
+@inproceedings{yu2025frame,
   author       = {Yu, Chengzhang and Zhang, Yiming and Liu, Zhixin and Ding, Zenghui and Sun, Yining and Jin, Zhanpeng},
   title        = {{FRAME}: Feedback-Refined Agent Methodology for Enhancing Medical Research Insights},
+  booktitle    = {Findings of the Association for Computational Linguistics: ACL 2025},
   year         = {2025},
-  eprint       = {2505.04649},
-  archivePrefix= {arXiv},
-  primaryClass = {cs.CL}
+  address      = {Vienna, Austria},
+  publisher    = {Association for Computational Linguistics},
+  pages        = {7690--7704},
+  doi          = {10.18653/v1/2025.findings-acl.400},
+  url          = {https://aclanthology.org/2025.findings-acl.400/}
 }
