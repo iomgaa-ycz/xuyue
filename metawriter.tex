@@ -111,7 +111,7 @@ MetaWriter records generation in two structures: a Decision Trace Graph over how
 \end{figure*}
 
 \paragraph{Decision Trace Graph (DTG).}
-The DTG is a directed acyclic graph whose nodes are each section's outline, plan, intent, decisions, content, and diagnosis, joined by typed edges with fixed propagation weights (Appendix~\ref{app:state}). Acyclicity localizes a fault to specific nodes, so its origin and how far it spread become graph queries.
+The DTG is a directed acyclic graph whose nodes are each section's intent, decisions, content, and diagnosis, joined by typed edges with fixed propagation weights (Appendix~\ref{app:state}). Acyclicity localizes a fault to specific nodes, so its origin and how far it spread become graph queries.
 
 \paragraph{Discourse State Ledger (DSL).}
 The DSL is a commitment ledger over the DTG. From the generated text it extracts typed commitments, an \textsc{established-claim}, a \textsc{forward-commitment}, an \textsc{unresolved-issue}, a \textsc{tentative-claim}, and a \textsc{discourse-policy}, linked by \emph{supports}, \emph{conflicts}, and \emph{resolves} relations. Before writing a section we score every entry for salience against what that section must cover (Appendix~\ref{app:state}), and inject the selected entries into the generator.
@@ -314,7 +314,7 @@ AutoSurvey  & $23\%$ & $25\%$ & $24\%$ & $30\%$ & $21\%$ \\
 SurveyBench~\citep{yan2025surveyforge} covers ten computer-science topics over about $600{,}000$ arXiv papers and $20{,}000$ surveys, scoring generated surveys against human ones. SurveyLens~\citep{guo2026surveylens} rates surveys on a $1$--$5$ rubric across ten disciplines, averaged across them as a macro-average. We keep the experimental configuration of each benchmark as its original paper specifies, and run every task ten times for fairness. MetaWriter leads on most SAM components (Tables~\ref{tab:sam-abs} and~\ref{tab:sam-wr}) and scores highest in every SurveyLens discipline (Table~\ref{tab:surveylens}), so governing the process does not trade away the surface quality these benchmarks measure.
 
 \subsection{MetaBench}\label{ssec:metabench-res}
-\setcounter{table}{4}
+\setcounter{table}{3}
 \begin{table*}[t]
 \centering\small
 \setlength{\tabcolsep}{3pt}
@@ -335,7 +335,7 @@ SciSage                 & $2.84$ & $3.06$ & $3.04$ & $2.59$ & $3.00$ & $2.63$ & 
 \caption{Discipline-aware rubric scores on \textsc{SurveyLens}.}
 \label{tab:surveylens}
 \end{table*}
-\setcounter{table}{3}
+\setcounter{table}{4}
 \begin{table*}[t]
 \centering\small
 \setlength{\tabcolsep}{4pt}
@@ -473,25 +473,23 @@ MRCA (full) & $0.684$ & --- \\
 MRCA's attribution has a long-range bias, which fills exactly the weakest link of the LLM judge. The parameter $\rho$ accumulates error reachability along edges. A fault planted in an early section often trips no alarm, but it is still accumulating. MRCA's nodes record the process state in detail and its edges carry the propagation paths, so as the fault crosses more sections, more of the graph carries its imprint, thereby amplifying distant errors. The LLM judge lacks long-range observation, so it tends to search near the point of collapse and rarely traces further back. Table~\ref{tab:attribution-distance} shows the LLM judge falling from $0.375$ to $0.167$, while MRCA trends upward as $d$ increases. Distance dilutes textual evidence and accumulates graph evidence.
 
 \paragraph{Where the signal comes from.}
-We remove one factor of the responsibility score at a time to see whether it actually contributes. Every removal loses accuracy against the full score. Losing $\alpha_F$ costs the most because it is the only factor that reads the violating content, leaving the score to rank candidates by graph position and node type alone. Losing $\rho$ lets nodes that cannot reach the failure compete with those that can, and losing $\lambda$ lets the long intent nodes outscore the content nodes that carry the claim.
+Removing one factor of the responsibility score at a time shows each one contributes: every removal loses accuracy against the full score. Losing $\alpha_F$ costs the most because it is the only factor that reads the violating content, leaving the score to rank candidates by graph position and node type alone. Losing $\rho$ lets nodes that cannot reach the failure compete with those that can, and losing $\lambda$ lets the long intent nodes outscore the content nodes that carry the claim.
 
 \paragraph{Generation cost.}
 \textsc{MetaWriter} spends $0.30$M tokens per survey, against $1.24$M for SurveyForge and $1.93$M for AutoSurvey. Figure~\ref{fig:cost-pareto} places it above and to the left of both on all four SAM components, so it is cheaper and better at once.
 
 \subsection{Ablation Study}\label{ssec:ablation}
-Table~\ref{tab:ablation} replaces one component at a time while keeping the rest fixed. Removing the repair loop and accepting sections as generated leaves detected faults unresolved; this is the weakest variant overall at $0.6277$ Ov with the lowest CD ($0.5531$) and CQ ($0.4513$). Emptying the DSL removes the record of prior commitments, so later sections lose cross-section control even though local fluency stays strong, seen in higher LA ($0.8958$) and SD ($0.8541$) but lower Cov ($0.7744$), SB ($0.9146$), and CQ ($0.5473$) than the full system. Replacing the deterministic verifier with an LLM pass/fail check weakens the measurable constraints the loop can enforce, and the drop to $0.6915$ Ov appears in lower Cov ($0.7256$), CD ($0.6262$), and SB ($0.7996$). Replacing MRCA with local rewrite removes source attribution, so the system fixes where the error surfaces rather than where it originates, yielding $0.7146$ Ov and the lowest ER ($0.5175$) among the active repair variants.
+Table~\ref{tab:ablation} replaces one component at a time while keeping the rest fixed. Accepting sections as generated leaves detected faults unresolved and gives the weakest variant, $0.6277$ Ov with the lowest CD ($0.5531$) and CQ ($0.4513$). Emptying the DSL erases prior commitments, so later sections lose cross-section control while local fluency stays strong: LA ($0.8958$) and SD ($0.8541$) rise, but Cov ($0.7744$), SB ($0.9146$), and CQ ($0.5473$) fall below the full system. An LLM pass/fail check in place of the deterministic verifier weakens the constraints the loop can enforce; Ov drops to $0.6915$ with lower Cov ($0.7256$), CD ($0.6262$), and SB ($0.7996$). Local rewrite in place of MRCA removes source attribution, so fixes land where the error surfaces rather than where it originates: $0.7146$ Ov and the lowest ER ($0.5175$) among the active repair variants.
 
 \subsection{Human Review}\label{ssec:human}
-We review the surveys the three systems produced on SurveyBench and MetaBench, and reviewers never know which system wrote what. Our panel is twenty PhD reviewers in computer science and AI for medicine. The first part draws fifty surveys at random and follows the SurveyForge protocol, where the reviewers score the anonymized surveys under the same rubric the automated evaluator uses, giving the win rate in Table~\ref{tab:sam-wr}. The second draws a separate forty surveys and asks whether the report makes that review more effective. Two experts outside the panel build a gold-standard catalog of each survey's errors, marking which ones the process report surfaces and which it does not, and reviewers see neither marking. The panel then forms two matched groups of ten reading the same surveys, one with the report and one without. Table~\ref{tab:human} reports four quantities. Rec$_{\text{all}}$ measures how much of the catalog a reviewer finds. Rec$_{\text{held}}$ measures whether that gain reaches the errors the report never surfaced. FA measures whether recall was bought by over-reporting. Time measures what a review costs. Appendix~\ref{app:human-metrics} gives their definitions and the test we use.
+Twenty PhD reviewers in computer science and AI for medicine review the three systems' surveys on SurveyBench and MetaBench, never knowing which system wrote what. The first part draws fifty surveys at random and follows the SurveyForge protocol: reviewers score the anonymized surveys under the same rubric the automated evaluator uses, giving the win rate in Table~\ref{tab:sam-wr}. The second draws a separate forty surveys and asks whether the report makes that review more effective. Two experts outside the panel build a gold-standard catalog of each survey's errors, marking which ones the process report surfaces and which it does not; reviewers see neither marking. Two matched groups of ten then read the same surveys, one with the report and one without. Table~\ref{tab:human} reports four quantities: Rec$_{\text{all}}$, how much of the catalog a reviewer finds; Rec$_{\text{held}}$, whether that gain reaches the errors the report never surfaced; FA, whether recall was bought by over-reporting; and Time, what a review costs. Appendix~\ref{app:human-metrics} gives their definitions and the test we use.
 
-Table~\ref{tab:sam-wr} shows MetaWriter wins every pair on both outline and content. With no target length imposed it says more in fewer words, so almost every sentence carries usable content, and its structure follows a consistent order of time or type, so a reader sees how the parts connect. Table~\ref{tab:human} shows the process report cuts review time substantially while accuracy holds. Reviewers with the report catch more planted errors, including ones it never flagged, so it drives genuinely better review rather than readers echoing its own markers.
+Table~\ref{tab:sam-wr} shows MetaWriter wins every pair on both outline and content: with no target length imposed it says more in fewer words, so almost every sentence carries usable content, and its structure keeps a consistent order of time or type that shows how the parts connect. Table~\ref{tab:human} shows the process report cuts review time substantially while accuracy holds; reviewers with the report catch more planted errors, including ones it never flagged, so it drives genuinely better review rather than readers echoing its own markers.
 
 \section{Conclusion}
-Building on graph structure and graph theory, we recast survey writing as a governable process that keeps a clear view of its current state and so moves closer to how humans write. This lets the system drop LLM self-checking while it greatly raises both overall performance and the visibility of the writing process, and it genuinely helps researchers entering a new field grasp its progress faster and frees them from the heavy labor of survey writing.
+Building on graph structure and graph theory, we recast survey writing as a governable process that keeps a clear view of its current state, closer to how humans write. The system drops LLM self-checking while greatly raising both overall performance and the visibility of the writing process, and it genuinely helps researchers entering a new field grasp its progress faster and frees them from the heavy labor of survey writing.
 
-Our main limits are that an LLM writer still falls short of human creativity and depth of thought, which bounds how fully we can assess the system.
-
-Future work can focus on methods that guide the system toward divergent thinking within a specific field and toward multi-disciplinary evaluation, bringing the writing system closer to human authors and to broader academic value.
+Our main limits are that an LLM writer still falls short of human creativity and depth of thought, which bounds how fully we can assess the system. Future work can guide the system toward divergent thinking within a specific field and toward multi-disciplinary evaluation, moving it closer to human authors and to broader academic value.
 
 % References
 \bibliography{metawriter}
@@ -506,7 +504,7 @@ Future work can focus on methods that guide the system toward divergent thinking
 \renewcommand{\dblfloatpagefraction}{0.8}
 \appendix
 
-\setcounter{table}{9}
+\setcounter{table}{10}
 \begin{table*}[t!]
 \centering
 \small
@@ -540,12 +538,12 @@ Table~\ref{tab:capabilities} contrasts MetaWriter with prior survey-writing syst
 This appendix gives the DTG and DSL schemas, how their nodes and entries are built, and the salience terms referenced in the framework. Table~\ref{tab:dtg-schema} lists the DTG node and edge types with their propagation weights, and Table~\ref{tab:dsl-schema} the DSL commitment types and their injection policy.
 
 \paragraph{How DTG nodes are built.}
-Outline and plan nodes come from the planner. The intent node records what the section is expected to achieve. The decision node records the writer's thinking before it produces any text, and why it writes the section that way. The content node records the section text. These three are fields of the structured output the LLM returns while planning and writing the section, not reconstructions made afterward. The diagnosis node is the verifier's report, and a repair node is written whenever a correction runs.
+The intent node records what the section is expected to achieve. The decision node records the writer's thinking before it produces any text, and why it writes the section that way. The content node records the section text. These three are fields of the structured output the LLM returns while planning and writing the section, not reconstructions made afterward. The diagnosis node is the verifier's report.
 
 \paragraph{How DSL entries are built.}
 Commitments are not extracted by rules. After a section is accepted, a model reads it and returns the commitments it carries as typed objects under a fixed schema, and the same model decides the supports, conflicts, and resolves relations between the new entries and the existing ones. These are the only model calls in the state layer, and they build the state that attribution later reads. Attribution itself makes no model call, so the judge-free claim covers the diagnosis and repair decision rather than the whole pipeline. We do not verify the extraction against a reference, which the limitations state.
 
-\setcounter{table}{10}
+\setcounter{table}{11}
 \begin{table}[t]
 \centering\small
 \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lp{5.3cm}@{}}
@@ -553,13 +551,10 @@ Commitments are not extracted by rules. After a section is accepted, a model rea
 \toprule
 Node & Records \\
 \midrule
-\textsc{outline}   & the section's assigned outline item \\
-\textsc{plan}      & the section's structured plan: scope, obligations, target length \\
 \textsc{intent}    & the section's writing goal and boundary \\
 \textsc{decision}  & a generation decision taken while writing \\
 \textsc{content}   & a produced text span \\
 \textsc{diagnosis} & the section's verification outcome: passed checks and violations \\
-\textsc{repair}    & a correction action, derived from the node it fixes \\
 \bottomrule
 \end{tabular*}
 
@@ -569,18 +564,18 @@ Node & Records \\
 \toprule
 Edge & $w_{uv}$ & From $\to$ to, and meaning \\
 \midrule
-\textsc{generates}    & $0.90$    & intent$\to$content: planning drives generation \\
-\textsc{derived-from} & $0.85$    & repair$\to$original: repair depends on the fixed node \\
+\textsc{generates}    & $0.90$    & decision$\to$content: the taken decision produces the text \\
+\textsc{derived-from} & $0.85$    & intent$\to$entry: the intent derives from the ledger entries that shaped it \\
 \textsc{dsl-injected} & salience  & entry$\to$content: strength is the entry salience \\
 \textsc{references}   & $\cos$    & content$\to$content: semantic reference depth \\
-\textsc{guides}       & $0.60$    & intent$\to$content: indirect planning guidance \\
+\textsc{guides}       & $0.60$    & intent$\to$decision: the intent guides the writing decision \\
 \bottomrule
 \end{tabular*}
 \caption{The DTG schema.}
 \label{tab:dtg-schema}
 \end{table}
 
-\setcounter{table}{11}
+\setcounter{table}{12}
 \begin{table}[t]
 \centering\small
 \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lp{5.0cm}@{}}
@@ -610,7 +605,7 @@ The coverage layer weights the three components of $\mathrm{TCAS}$ as $w_{\mathr
 \section{MRCA Static Maps and Cost}\label{app:mrca}
 MRCA turns a verifier failure into a repair decision through two static lookups and a bounded computation, with no model call at any stage. Table~\ref{tab:mrca-cost} gives the node-type prior, and Table~\ref{tab:mrca-ref} collects the failure-typing map and the repair-decision map referenced in the framework.
 
-\setcounter{table}{12}
+\setcounter{table}{13}
 \begin{table}[t]
 \centering\small
 \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lcc@{}}
@@ -621,14 +616,13 @@ Node type & \textsc{consistency} & \textsc{scope} \\
 \textsc{intent} (planning) & $0.8$ & $1.5$ \\
 \textsc{content}           & $1.5$ & $0.8$ \\
 \textsc{dsl-claim}         & $1.3$ & $1.0$ \\
-\textsc{repair}            & $1.4$ & $0.9$ \\
 \bottomrule
 \end{tabular*}
 \caption{MRCA per-stage cost and node-type prior.}
 \label{tab:mrca-cost}
 \end{table}
 
-\setcounter{table}{13}
+\setcounter{table}{14}
 \begin{table*}[t]
 \centering\small
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lllp{5.6cm}@{}}
@@ -683,7 +677,7 @@ N &= \big|\{j\in J:U_j>\theta_U,\ Q_j>\theta_Q\}\big|.
 \end{align}
 The fault is \textsc{historical-contagious} when $C(r)\ge\theta_C$ or $N\ge m$, and \textsc{historical-isolated} otherwise, with $\theta_U{=}0.25$, $\theta_Q{=}0.35$, $\theta_C{=}0.30$, $m{=}2$, $\theta_{\mathrm{safe}}{=}0.75$, and $\theta_{\mathrm{pass}}{=}0.55$. When DSL provenance is unavailable $D_j{=}0$ and the test falls back to $P_j$ and $S_j$. On the absence path $H$ is the missing obligation and $S_j$ uses $1-\cos$ to detect the same gap in $s_j$. The competence gate that governs whether MetaGating attempts a historical rollback opens only when the diagnosis accuracy recorded for that error tier is at least $0.4$.
 
-\setcounter{table}{14}
+\setcounter{table}{15}
 \begin{table*}[t]
 \centering\small
 \setlength{\tabcolsep}{4pt}
