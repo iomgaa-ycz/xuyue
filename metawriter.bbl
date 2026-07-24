@@ -1,4 +1,4 @@
-\begin{thebibliography}{22}
+\begin{thebibliography}{23}
 \providecommand{\natexlab}[1]{#1}
 
 \bibitem[{Bai et~al.(2025)Bai, Zhang, Lv, Zheng, Zhu, Hou, Dong, Tang, and
@@ -37,6 +37,12 @@ Guo, B.; Wen, Z.; Gu, J.; Wang, S.; Shi, H.; Yang, R.; and Liu, S. 2026.
 \newblock {SurveyLens}: A Research Discipline-Aware Benchmark for Automatic
   Survey Generation.
 \newblock arXiv:2602.11238.
+
+\bibitem[{He et~al.(2026)He, Yang, Min, Qin, and Fung}]{he2026stable}
+He, Z.; Yang, H.; Min, R.; Qin, Z.; and Fung, Y.~R. 2026.
+\newblock On Stable Long-Form Generation: Benchmarking and Mitigating Length
+  Volatility.
+\newblock arXiv:2605.01357.
 
 \bibitem[{Hu et~al.(2024)Hu, Li, Zhang, Ling, Kanjiani, Zhao, and
   Zhao}]{hu2024hireview}

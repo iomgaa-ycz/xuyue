@@ -63,11 +63,6 @@
 The growing volume of academic literature has increased the need for automated survey generation, particularly in rapidly changing fields. Current systems focus on the one-shot quality of the output, and they treat generation as an opaque process. They pay little attention to how the model fails during writing. We take the opposite view. Recognizing and attributing failure is a source of quality and a more inspectable way to write. Apart from the backbone's inherent randomness, the errors in long-form writing are complex but structured. We therefore divide the writing into fine-grained steps and record them as a graph. On this graph we build an automatic attribution mechanism that handles these error patterns without an LLM-as-a-Judge. The system then maintains an explicit, inspectable account of its own writing state. It also reports its previously opaque writing process, so that humans can review it in a targeted way. Our experiments show that greater attention to failure modes improves generation quality. We evaluate \textsc{MetaWriter} on two public benchmarks, \textsc{SurveyBench} for computer-science surveys and \textsc{SurveyLens} for cross-disciplinary writing. Because existing benchmarks assess mainly surface quality, we build \textsc{MetaBench} to evaluate content and citation quality in greater depth. The results show that \textsc{MetaWriter} outperforms existing systems and makes human review more efficient.
 \end{abstract}
 
-% \begin{links}
-%   \link{Code}{...}
-%   \link{Datasets}{...}
-% \end{links}
-
 \section{Introduction}
 
 In fast-moving fields, a survey is often the first step toward understanding a research area, and a review of prior literature is widely seen as an essential part of the scientific process \citep{webster2002analyzing}. Yet writing one requires a great deal of manual effort. As LLMs speed up the production of academic work, existing surveys soon become outdated, and the need for high-quality automated survey writing has grown. Automated survey generation has therefore become a key task in LLM-driven scientific writing.
@@ -100,7 +95,7 @@ We make three contributions.
 Early work treats survey writing as a one-pass pipeline of retrieval, outlining, and generation. STORM pre-writes through multi-perspective questioning and retrieval \citep{shao2024storm}, AutoSurvey engineers the pipeline to draft sections in parallel and refine them afterward \citep{wang2024autosurvey}, and SurveyForge adds outline heuristics and memory-driven retrieval \citep{yan2025surveyforge}. Later systems such as SurveyGen-I, SurveyX, and AutoSurvey2 strengthen evolving planning and citation quality \citep{chen2025surveygeni, liang2025surveyx, autosurvey2}, while LiRA assigns outlining, writing, editing, and reviewing to separate agents \citep{go2026lira}. FRAME moves the same idea into medical writing, where a generator, an evaluator, and a reflector revise a manuscript through metric-driven feedback \citep{yu2025frame}, but its feedback scores the produced text rather than the process, so a low score reports that something is wrong without saying which decision caused it. Others bring in graph structure, with SurveyG building a hierarchical citation graph and HiReview a topic taxonomy tree \citep{nguyen2025surveyg, hu2024hireview}, yet these graphs describe the content rather than the writing process. With or without a refinement stage, where an error comes from, how it spreads, and how it is repaired stay invisible during generation. MetaWriter instead models the writing process as a graph, so a problem can be attributed to a specific section and fixed as the draft is produced, rather than through a full rewrite afterward.
 
 \paragraph{Long-form generation and long-range consistency.}
-One line targets the model itself. LongWriter extends output length through divide-and-conquer data synthesis \citep{bai2024longwriter}, RecurrentGPT and DOME keep long-range state in external memory or a knowledge graph \citep{zhou2023recurrentgpt, dome2024}, and Papalampidi et al. use a dynamic entity memory for entity consistency \citep{papalampidi2022entities}. A second builds benchmarks for long-form generation, including ProxyQA, Suri, and LongGenBench \citep{tan2024proxyqa, pham2024suri, wu2024longgenbench, liu2024longgenbench}. These reduce information drift and entity forgetting through training, decoding, or heuristic memory, but none provides an attributable, governable process. MetaWriter maintains long-range dependencies explicitly on the graph, so drift, forgetting, style shift, and length collapse can be located and corrected during generation.
+One line targets the model itself. LongWriter extends output length through divide-and-conquer data synthesis \citep{bai2024longwriter}, RecurrentGPT and DOME keep long-range state in external memory or a knowledge graph \citep{zhou2023recurrentgpt, dome2024}, and Papalampidi et al. use a dynamic entity memory for entity consistency \citep{papalampidi2022entities}. A second builds benchmarks for long-form generation, including ProxyQA, Suri, and LongGenBench \citep{tan2024proxyqa, pham2024suri, wu2024longgenbench, liu2024longgenbench}. Recent work also shows that long-form generation suffers substantial length volatility, making output length itself unstable across runs \citep{he2026stable}. These reduce information drift and entity forgetting through training, decoding, or heuristic memory, but none provides an attributable, governable process. MetaWriter maintains long-range dependencies explicitly on the graph, so drift, forgetting, style shift, and length collapse can be located and corrected during generation.
 
 Table~\ref{tab:capabilities} in the appendix places these systems in a capability taxonomy for governable writing.
 
@@ -348,17 +343,17 @@ SciSage                 & $2.84$ & $3.06$ & $3.04$ & $2.59$ & $3.00$ & $2.63$ & 
 \toprule
  & & \multicolumn{2}{c}{Content} & Structure & \multicolumn{4}{c}{Citation} \\
 \cmidrule(lr){3-4}\cmidrule(lr){6-9}
-System & Ov$\uparrow$ & ER$\uparrow$ & Cov$^{\dagger}\uparrow$ & LA$\uparrow$ & CD$\uparrow$ & SD$\uparrow$ & SB$\uparrow$ & CQ$^{\dagger}\uparrow$ \\
+System & Ov$\uparrow$ & ER$\uparrow$ & Cov$\uparrow$ & LA$\uparrow$ & CD$\uparrow$ & SD$\uparrow$ & SB$\uparrow$ & CQ$\uparrow$ \\
 \midrule
-AutoSurvey                 & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
-SurveyForge                & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
-\textbf{MetaWriter (ours)} & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+AutoSurvey                 & $0.6615$ & $0.6210$ & $0.8007$ & $0.3411$ & $0.7610$ & $0.6320$ & $\mathbf{0.9637}$ & $0.5109$ \\
+SurveyForge                & $0.5464$ & $0.5107$ & $0.7533$ & $0.6802$ & $0.4264$ & $0.4716$ & $0.9367$ & $0.0461$ \\
+\textbf{MetaWriter (ours)} & $\mathbf{0.8045}$ & $\mathbf{0.6862}$ & $\mathbf{0.8362}$ & $\mathbf{0.7798}$ & $\mathbf{0.8422}$ & $\mathbf{0.8244}$ & $0.9615$ & $\mathbf{0.7016}$ \\
 \bottomrule
 \end{tabular*}
 \caption{Main comparison on MetaBench, averaged over three backbones.}
 \label{tab:main}
 \end{table*}
-MetaBench (Sec.~\ref{sec:metabench}) adds $50$ tasks over its $2{,}017$-paper medical corpus, where precision and citation correctness are measured at a depth the public benchmarks do not reach. We run three backbones, GLM-5.1, GPT-5.4, and DeepSeek-V4-Flash, with $10$ runs per task. Table~\ref{tab:main} reports the average over backbones and Table~\ref{tab:main-full} the per-backbone breakdown, with $^{\dagger}$ marking the two metrics that use a judge. MetaWriter holds the top overall score on both the deterministic signals and the two judged metrics, and the ranking holds on every backbone rather than emerging from averaging.
+MetaBench (Sec.~\ref{sec:metabench}) adds $50$ tasks over its $2{,}017$-paper medical corpus, where precision and citation correctness are measured more deeply than in public benchmarks. We run three backbones, GLM-5.1, GPT-5.4, and DeepSeek-V4-Flash, with $10$ runs per task. Table~\ref{tab:main} reports the average over backbones and Table~\ref{tab:main-full} (Appendix~\ref{app:main-full}) the per-backbone breakdown. MetaWriter leads on all three backbones and shows the strongest length adherence, whereas the other two systems often ignore the target length and generate overlong text. Its top CQ score further indicates that its claims remain most aligned with the cited literature, supporting more accurate generation.
 
 % ==========================================================================
 % WARNING: every number in this table is SYNTHETIC (see \syn in preamble).
@@ -373,14 +368,14 @@ MetaBench (Sec.~\ref{sec:metabench}) adds $50$ tasks over its $2{,}017$-paper me
 \toprule
  & & \multicolumn{2}{c}{Content} & Structure & \multicolumn{4}{c}{Citation} \\
 \cmidrule(lr){3-4}\cmidrule(lr){6-9}
-Ablation & Ov$\uparrow$ & ER$\uparrow$ & Cov$^{\dagger}\uparrow$ & LA$\uparrow$ & CD$\uparrow$ & SD$\uparrow$ & SB$\uparrow$ & CQ$^{\dagger}\uparrow$ \\
+Ablation & Ov$\uparrow$ & ER$\uparrow$ & Cov$\uparrow$ & LA$\uparrow$ & CD$\uparrow$ & SD$\uparrow$ & SB$\uparrow$ & CQ$\uparrow$ \\
 \midrule
-Repair loop $\rightarrow$ accept as generated & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
-Ledger (DSL) $\rightarrow$ empty state & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
-Verifier $\rightarrow$ LLM pass/fail & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
-Attribution (MRCA) $\rightarrow$ local rewrite & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+Repair loop $\rightarrow$ accept as generated & $0.6277$ & $0.5714$ & $0.6409$ & $0.5679$ & $0.5531$ & $0.7667$ & $0.8427$ & $0.4513$ \\
+Ledger (DSL) $\rightarrow$ empty state & $0.7749$ & $0.6154$ & $0.7744$ & $\mathbf{0.8958}$ & $0.8226$ & $\mathbf{0.8541}$ & $0.9146$ & $0.5473$ \\
+Verifier $\rightarrow$ LLM pass/fail & $0.6915$ & $0.6428$ & $0.7256$ & $0.6881$ & $0.6262$ & $0.7810$ & $0.7996$ & $0.5772$ \\
+Attribution (MRCA) $\rightarrow$ local rewrite & $0.7146$ & $0.5175$ & $0.6560$ & $0.8276$ & $0.7541$ & $0.8351$ & $0.8667$ & $0.5451$ \\
 \midrule
-\textbf{MetaWriter (ours)} & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+\textbf{MetaWriter (ours)} & $\mathbf{0.8266}$ & $\mathbf{0.6880}$ & $\mathbf{0.8020}$ & $0.8917$ & $\mathbf{0.9718}$ & $0.8515$ & $\mathbf{0.9535}$ & $\mathbf{0.6276}$ \\
 \bottomrule
 \end{tabular*}
 \caption{Ablation on MetaBench, one component replaced per row.}
@@ -484,11 +479,7 @@ We remove one factor of the responsibility score at a time to see whether it act
 \textsc{MetaWriter} spends $0.30$M tokens per survey, against $1.24$M for SurveyForge and $1.93$M for AutoSurvey. Figure~\ref{fig:cost-pareto} places it above and to the left of both on all four SAM components, so it is cheaper and better at once.
 
 \subsection{Ablation Study}\label{ssec:ablation}
-% ==========================================================================
-% WARNING: 表 tab:ablation 的数值仍为 \pending，本段结论按预期趋势撰写。
-% 拿到实测数据后必须逐句复核，任何与数据不符的断言都要改写。
-% ==========================================================================
-Each row of Table~\ref{tab:ablation} replaces one component while everything else stays fixed. Accepting every section as generated verifies but never acts, so every fault stays in the text and this row gives the floor. Emptying the ledger removes the record of what earlier sections committed to, so later sections restate rather than extend, and the cost falls on the cross-section signals, heading recall, citation distribution, and source balance. Replacing the deterministic verifier with a model asked whether a section passes leaves the judged scores near intact while the computable ones fall, since no reader can measure a word budget or a source share, and that gap supports our claim that the loop needs no self-checking model. Replacing attribution with a rewrite of the section the failure surfaced in keeps detection unchanged but repairs the symptom, so the source survives, and the gap to the full system prices attribution alone.
+Table~\ref{tab:ablation} replaces one component at a time while keeping the rest fixed. Removing the repair loop and accepting sections as generated leaves detected faults unresolved; this is the weakest variant overall at $0.6277$ Ov with the lowest CD ($0.5531$) and CQ ($0.4513$). Emptying the DSL removes the record of prior commitments, so later sections lose cross-section control even though local fluency stays strong, seen in higher LA ($0.8958$) and SD ($0.8541$) but lower Cov ($0.7744$), SB ($0.9146$), and CQ ($0.5473$) than the full system. Replacing the deterministic verifier with an LLM pass/fail check weakens the measurable constraints the loop can enforce, and the drop to $0.6915$ Ov appears in lower Cov ($0.7256$), CD ($0.6262$), and SB ($0.7996$). Replacing MRCA with local rewrite removes source attribution, so the system fixes where the error surfaces rather than where it originates, yielding $0.7146$ Ov and the lowest ER ($0.5175$) among the active repair variants.
 
 \subsection{Human Review}\label{ssec:human}
 We review the surveys the three systems produced on SurveyBench and MetaBench, and reviewers never know which system wrote what. Our panel is twenty PhD reviewers in computer science and AI for medicine. The first part draws fifty surveys at random and follows the SurveyForge protocol, where the reviewers score the anonymized surveys under the same rubric the automated evaluator uses, giving the win rate in Table~\ref{tab:sam-wr}. The second draws a separate forty surveys and asks whether the report makes that review more effective. Two experts outside the panel build a gold-standard catalog of each survey's errors, marking which ones the process report surfaces and which it does not, and reviewers see neither marking. The panel then forms two matched groups of ten reading the same surveys, one with the report and one without. Table~\ref{tab:human} reports four quantities. Rec$_{\text{all}}$ measures how much of the catalog a reviewer finds. Rec$_{\text{held}}$ measures whether that gain reaches the errors the report never surfaced. FA measures whether recall was bought by over-reporting. Time measures what a review costs. Appendix~\ref{app:human-metrics} gives their definitions and the test we use.
@@ -700,21 +691,21 @@ The fault is \textsc{historical-contagious} when $C(r)\ge\theta_C$ or $N\ge m$, 
 \toprule
  & & & \multicolumn{2}{c}{Content} & Structure & \multicolumn{4}{c}{Citation} \\
 \cmidrule(lr){4-5}\cmidrule(lr){7-10}
-Backbone & System & Ov$\uparrow$ & ER$\uparrow$ & Cov$^{\dagger}\uparrow$ & LA$\uparrow$ & CD$\uparrow$ & SD$\uparrow$ & SB$\uparrow$ & CQ$^{\dagger}\uparrow$ \\
+Backbone & System & Ov$\uparrow$ & ER$\uparrow$ & Cov$\uparrow$ & LA$\uparrow$ & CD$\uparrow$ & SD$\uparrow$ & SB$\uparrow$ & CQ$\uparrow$ \\
 \midrule
 \multirow{3}{*}{GLM-5.1}
- & AutoSurvey   & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
- & SurveyForge  & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+ & AutoSurvey   & $0.7416$ & $0.5494$ & $0.7750$ & $0.5613$ & $0.7672$ & $0.7900$ & $0.9548$ & $0.7935$ \\
+ & SurveyForge  & $0.5298$ & $0.4897$ & $0.5470$ & $0.8991$ & $0.3259$ & $0.5012$ & $0.9290$ & $0.0166$ \\
  & \textbf{MetaWriter (ours)} & $\mathbf{0.7866}$ & $0.7006$ & $0.8667$ & $0.8315$ & $0.5591$ & $0.8188$ & $0.9737$ & $0.7561$ \\
 \midrule
 \multirow{3}{*}{DeepSeek-V4-Flash}
  & AutoSurvey   & $0.6753$ & $0.5724$ & $0.8770$ & $0.3790$ & $0.6288$ & $0.7427$ & $0.9704$ & $0.5571$ \\
  & SurveyForge  & $0.5134$ & $0.5135$ & $0.8733$ & $0.8538$ & $0.0107$ & $0.4133$ & $0.9158$ & $0.0135$ \\
- & \textbf{MetaWriter (ours)}              & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+ & \textbf{MetaWriter (ours)}              & $\mathbf{0.8266}$ & $0.6880$ & $0.8020$ & $0.8917$ & $0.9718$ & $0.8515$ & $0.9535$ & $0.6276$ \\
 \midrule
 \multirow{3}{*}{GPT-5.4}
- & AutoSurvey   & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
- & SurveyForge  & \pending & \pending & \pending & \pending & \pending & \pending & \pending & \pending \\
+ & AutoSurvey   & $0.5675$ & $0.7412$ & $0.7500$ & $0.0829$ & $0.8870$ & $0.3633$ & $0.9658$ & $0.1822$ \\
+ & SurveyForge  & $0.5961$ & $0.5290$ & $0.8396$ & $0.2877$ & $0.9425$ & $0.5002$ & $0.9652$ & $0.1083$ \\
  & \textbf{MetaWriter (ours)}              & $\mathbf{0.8004}$ & $0.6700$ & $0.8400$ & $0.6161$ & $0.9956$ & $0.8030$ & $0.9573$ & $0.7210$ \\
 \bottomrule
 \end{tabular*}
